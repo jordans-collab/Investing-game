@@ -36,6 +36,7 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 const GAME_FILE = path.join(DATA_DIR, 'game.json');
 const PICKS_FILE = path.join(DATA_DIR, 'picks.json');
 const PROPOSALS_FILE = path.join(DATA_DIR, 'proposals.json');
+const HUNTS_FILE = path.join(DATA_DIR, 'hunts.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
 
@@ -82,6 +83,7 @@ function loadStore(book) { return readJson(gameFile(book), {}); }
 function validBook(v) { return BOOKS.includes(v) ? v : null; }
 if (!fs.existsSync(PICKS_FILE)) writeJson(PICKS_FILE, []);
 if (!fs.existsSync(PROPOSALS_FILE)) writeJson(PROPOSALS_FILE, []);
+if (!fs.existsSync(HUNTS_FILE)) writeJson(HUNTS_FILE, []);
 // Accounts start with NO password set — each player sets their own on
 // first sign-in. Nothing password-shaped ever lives in the repo or seed.
 if (!fs.existsSync(USERS_FILE)) {
@@ -311,6 +313,7 @@ app.get('/api/state', requireAuth, (req, res) => {
   const book = validBook(req.query.book) || 'paper';
   const store = loadStore(book);
   const picks = settlePicks(book).filter(p => (p.book || 'paper') === book);
+  const hunts = readJson(HUNTS_FILE, []).filter(h => (h.book || 'paper') === book);
   const game = store.game || {};
   const start = typeof game.start_cash === 'number' ? game.start_cash : 30000;
   res.json({
@@ -323,6 +326,7 @@ app.get('/api/state', requireAuth, (req, res) => {
     me: req.player,
     rungs: RUNG_FRACTIONS.map(f => Math.round(f * start)),
     picks,
+    hunts,
     scoreboard: scoreboard(picks),
   });
 });
@@ -423,6 +427,7 @@ app.post('/api/proposals', (req, res) => {
     est_cost: typeof b.est_cost === 'number' ? b.est_cost : null,
     max_loss: typeof b.max_loss === 'number' ? b.max_loss : null,
     reason: String(b.reason || ''),
+    origin: String(b.origin || ''),
     exits: String(b.exits || ''),
     expires_at: b.expires_at || null,
     approvals: [],
@@ -478,6 +483,77 @@ app.post('/api/proposals/:id/act', requireAuth, (req, res) => {
   proposalStatus(p);
   writeJson(PROPOSALS_FILE, list);
   res.json({ ok: true, proposal: publicProposal(p), proposals: list.map(publicProposal) });
+});
+
+// ---- find-a-play hunts: a player asks, the bot goes hunting ----------------
+// A player taps a risk flavor on the board and the request waits here
+// until the bot reports back. "found" means the bot also filed a normal
+// proposal (its origin line says it came from this hunt); "nothing"
+// means the brain looked and stood down — reported honestly, with the
+// bot's note. One open hunt per book at a time.
+const HUNT_RISKS = ['steady', 'balanced', 'fences'];
+function loadHunts() { return readJson(HUNTS_FILE, []); }
+
+// A signed-in player files a hunt. Recorded under whoever is signed
+// in — the request never names a player.
+app.post('/api/hunts', requireAuth, (req, res) => {
+  const book = validBook(req.body && req.body.book) || 'paper';
+  const risk = req.body && req.body.risk;
+  if (!HUNT_RISKS.includes(risk)) {
+    return res.status(400).json({ error: `risk must be one of: ${HUNT_RISKS.join(', ')}` });
+  }
+  const hunts = loadHunts();
+  const open = hunts.find(h => h.book === book && h.status === 'hunting');
+  if (open) {
+    return res.status(409).json({ error: `Merlin is already hunting in the ${book} book — one hunt at a time.`, hunt: open });
+  }
+  const hunt = {
+    id: 'hunt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+    book,
+    risk,
+    requested_by: req.player,
+    requested_at: new Date().toISOString(),
+    status: 'hunting',
+    result_note: null,
+    proposal_id: null,
+    resolved_at: null,
+  };
+  hunts.push(hunt);
+  writeJson(HUNTS_FILE, hunts);
+  res.json({ ok: true, hunt });
+});
+
+// Players see the hunts (the board's panel renders the selected book's).
+app.get('/api/hunts', requireAuth, (req, res) => {
+  res.json({ hunts: loadHunts(), me: req.player, players: PLAYERS });
+});
+
+// The bot asks what's waiting: every open hunt, both books. Same key
+// as sync and proposals.
+app.get('/api/hunts/pending', (req, res) => {
+  if (!requireSyncSecret(req, res)) return;
+  res.json({ hunts: loadHunts().filter(h => h.status === 'hunting') });
+});
+
+// The bot reports back. "found" = it also filed a proposal
+// (proposal_id points at it); "nothing" = it looked and stood down.
+// The note is the brain's own words either way. A closed hunt is final.
+app.post('/api/hunts/:id/result', (req, res) => {
+  if (!requireSyncSecret(req, res)) return;
+  const { status, note, proposal_id } = req.body || {};
+  if (!['found', 'nothing'].includes(status)) {
+    return res.status(400).json({ error: 'status must be "found" or "nothing"' });
+  }
+  const hunts = loadHunts();
+  const hunt = hunts.find(h => h.id === req.params.id);
+  if (!hunt) return res.status(404).json({ error: 'no such hunt' });
+  if (hunt.status !== 'hunting') return res.status(409).json({ error: `hunt already closed as "${hunt.status}"` });
+  hunt.status = status;
+  hunt.result_note = typeof note === 'string' ? note : '';
+  hunt.proposal_id = typeof proposal_id === 'string' && proposal_id ? proposal_id : null;
+  hunt.resolved_at = new Date().toISOString();
+  writeJson(HUNTS_FILE, hunts);
+  res.json({ ok: true, hunt });
 });
 
 // The bot pushes its state.json + trade log here after every move.

@@ -58,6 +58,14 @@ book has a play waiting, so a live proposal is never missed while
 you're looking at paper. (An install from before books keeps its old
 `game.json`: it becomes the paper book untouched on first boot.)
 
+The header's **“See it at Alpaca ↗”** button follows the toggle —
+display only, opens the Alpaca dashboard in a new tab, and wears the
+red REAL MONEY styling on the live book. Both books point at
+https://app.alpaca.markets (verified live; the dashboard carries
+Alpaca's own paper/live switcher) — `paper.alpaca.markets` was checked
+on 2026-12-01 and did not resolve/connect sanely, so it is not linked.
+The app makes no Alpaca API calls and never holds brokerage keys.
+
 ## Sign-in (two players, nobody else)
 
 The board sits behind a sign-in page. There are exactly two accounts —
@@ -171,6 +179,8 @@ POST /api/proposals
 Body: { id, book: "paper" | "live", title, instrument,
         mode: "day" | "swing", rung (number | null),
         est_cost, max_loss,
+        origin,   // optional: where this play came from, shown on the
+                  // card (e.g. a Find-a-play hunt — see below)
         reason,   // the informed-choice writeup: catalyst + why this
                   // contract (strike distance, open interest, spread)
         exits,    // the watcher rules for this play, in plain words
@@ -193,6 +203,51 @@ recorded under the signed-in player only (a `player` field in the
 request is ignored). `release` is the “Work your magic” tap and only
 works from **ready**. Saying yes to a play approves its stated exits:
 once released, the watcher sells on them without asking again.
+
+## Find a play — ask the brain to hunt
+
+The board's **“🔍 Find a Play”** panel (it follows the PAPER ⇄ LIVE
+toggle — hunts are per book) lets either player send the bot hunting
+with a risk flavor:
+
+- **Steady** — closest to the money, more time on the clock; the
+  calmest options the bot will look at.
+- **Balanced** — the bot's standard discipline.
+- **Swing for the fences** — further out, faster, spicier; still never
+  more at risk than the play's cost.
+
+Tapping one files a hunt under the signed-in player. **One open hunt
+per book at a time** — a second tap while one is out gets a polite
+refusal. The panel then shows “Merlin is hunting…” until the bot
+reports back:
+
+- **Found** — the bot filed a normal proposal into the approval inbox
+  (the full yes/yes/magic-tap flow still applies — a hunt never trades
+  anything by itself). The proposal's reason and its `origin` line say
+  where it came from: *“Found by the Find-a-play hunt · Risk: Balanced
+  · Asked by Jordan Moore.”*
+- **Nothing** — the bot looked, nothing passed its filters, and it
+  stood down. The panel shows “No play found — the brain stood down”
+  with the bot's note. An honest nothing is a result, not an error.
+
+Hunts live in `DATA_DIR/hunts.json` as
+`{ id, book, risk, requested_by, requested_at, status, result_note,
+proposal_id, resolved_at }` with `status` one of
+`"hunting" | "found" | "nothing"`; a closed hunt is final.
+
+Endpoints:
+
+- `POST /api/hunts` — session required. Body
+  `{ book, risk: "steady" | "balanced" | "fences" }`; recorded under
+  the signed-in player. `409` while a hunt is already open in that book.
+- `GET /api/hunts` — session required; all hunts, both books.
+  (`GET /api/state?book=…` also carries that book's hunts — it's what
+  the panel renders from.)
+- `GET /api/hunts/pending` — the bot's door (`x-sync-secret`): every
+  open hunt, both books.
+- `POST /api/hunts/:id/result` — the bot's door (`x-sync-secret`).
+  Body `{ status: "found" | "nothing", note, proposal_id? }`; closes
+  the hunt with the bot's note (and the proposal it filed, when found).
 
 ## The road to live
 

@@ -21,6 +21,11 @@
   .booktoggle button span { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; margin-top:2px; }
   .booktoggle button.on-paper { border-color:var(--yellow); color:var(--yellow); box-shadow:0 0 0 1px var(--yellow) inset; }
   .booktoggle button.on-live { border-color:var(--red); color:#ff8080; box-shadow:0 0 12px rgba(255,60,60,.4); }
+  .alpaca-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }
+  .alpaca-row .facts { flex:1; min-width:220px; }
+  a.alpaca-btn { display:inline-block; padding:10px 16px; font-size:14.5px; font-weight:800; border-radius:10px;
+                 border:2px solid var(--yellow); background:#1e1e1e; color:var(--yellow); text-decoration:none; white-space:nowrap; }
+  a.alpaca-btn.live { border-color:var(--red); color:#ff8080; box-shadow:0 0 12px rgba(255,60,60,.4); }
   h1 { text-align:center; font-size:30px; margin:16px 0 2px; line-height:1.15; }
   h1 .gold { color:var(--yellow); }
   .sub { text-align:center; color:var(--dim); font-size:14px; margin:0 0 18px; }
@@ -70,6 +75,16 @@
                  border:none; border-radius:10px; background:var(--yellow); color:#000; cursor:pointer; }
   button.pick.ok.sel { border-color:var(--green); color:var(--green); }
   button.pick.no.sel { border-color:var(--red); color:var(--red); }
+  .hunt { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .hunt.live { border:2px solid var(--red); box-shadow:0 0 14px rgba(255,60,60,.35); }
+  .risks { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:10px; }
+  .risk { border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .risk .rt { font-weight:800; font-size:15px; margin-bottom:4px; }
+  .risk .rd { font-size:12.5px; color:var(--dim); line-height:1.45; margin-bottom:10px; }
+  button.riskbtn { width:100%; padding:11px 0; font-size:14.5px; font-weight:800; border-radius:9px; border:2px solid var(--line);
+                   background:#1e1e1e; color:var(--text); cursor:pointer; }
+  button.riskbtn:disabled { opacity:.45; cursor:not-allowed; }
+  .huntstatus { font-size:14.5px; line-height:1.55; margin-top:12px; }
   .marker { background:#2a0d0d; border:2px solid var(--red); color:#ffb3b3; border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:14.5px; line-height:1.5; }
   .marker button { margin-left:8px; }
   .picks { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
@@ -111,7 +126,7 @@
                                  background:#1e1e1e; color:var(--text); }
   .pwform .msg { font-size:14px; font-weight:700; margin-top:8px; min-height:18px; }
   .foot { color:var(--dim); font-size:12px; text-align:center; margin-top:28px; }
-  @media (max-width:560px) { .score { grid-template-columns:1fr 1fr 1fr; } .stat .n { font-size:19px; } h1 { font-size:24px; } .picks { grid-template-columns:1fr; } }
+  @media (max-width:560px) { .score { grid-template-columns:1fr 1fr 1fr; } .stat .n { font-size:19px; } h1 { font-size:24px; } .picks { grid-template-columns:1fr; } .risks { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -133,6 +148,11 @@
   <div class="booktoggle">
     <button id="btn-paper" onclick="setBook('paper')">📄 PAPER<span>practice money</span></button>
     <button id="btn-live" onclick="setBook('live')">🔴 LIVE<span>real money</span></button>
+  </div>
+
+  <div class="alpaca-row">
+    <a id="alpaca-link" class="alpaca-btn" href="https://app.alpaca.markets" target="_blank" rel="noopener">See it at Alpaca ↗</a>
+    <span class="facts">The real account, straight from Alpaca — you'll sign in there with your Alpaca login. This app never holds your brokerage keys.</span>
   </div>
 
   <div class="pwform" id="pwform">
@@ -169,6 +189,9 @@
     <p>📄 <b>It rehearsed on paper money first.</b> This whole board is the rehearsal — real prices, practice dollars — before a single real dollar moves.</p>
     <p class="honest">The honest part: none of that guarantees a win. Brains lose too. What it guarantees is that losing is planned, capped, and written down — never a surprise.</p>
   </div>
+
+  <h2>🔍 Find a Play</h2>
+  <div id="huntpanel"></div>
 
   <h2>📥 Plays Waiting for Your OK</h2>
   <div id="propmarker"></div>
@@ -285,6 +308,7 @@ function propCard(p, me, players, game) {
   let html = `<h3>${p.title || 'Proposed play'} ${badge}</h3>
     <div class="facts">${bits.filter(Boolean).join(' · ')}<br>
     Est. cost <b>${money2(p.est_cost)}</b> · max loss <b>${money2(p.max_loss)}</b> — the loss can never grow past that</div>
+    ${p.origin ? `<div class="facts" style="margin-top:6px">🔍 ${p.origin}</div>` : ''}
     <div class="reason">🧠 <b>Why:</b> ${p.reason || '—'}</div>
     <div class="exits">🚪 <b>Exits:</b> ${p.exits || '—'}<br><b>Saying yes to this play approves these exits — the watcher sells on them without asking again.</b></div>`;
   if (p.status === 'pending' || p.status === 'ready') {
@@ -346,6 +370,50 @@ function renderProposals(list, me, players, onlyBook, game) {
     marker.innerHTML = '';
   }
 }
+// ---- find-a-play hunts -------------------------------------------------
+// The panel follows the selected book (the state payload already carries
+// only that book's hunts). One open hunt per book: while one is out, the
+// buttons sleep. The bot reports back through its own doors — "found"
+// files a normal proposal in the inbox below (its card carries the
+// hunt's origin line); "nothing" is the brain standing down, in its words.
+const RISK_LABELS = { steady: 'Steady', balanced: 'Balanced', fences: 'Swing for the fences' };
+function renderHunts(hunts) {
+  const panel = document.getElementById('huntpanel');
+  const open = hunts.find(h => h.status === 'hunting');
+  const latest = hunts.length ? hunts[hunts.length - 1] : null;
+  let html = `<div class="hunt${book === 'live' ? ' live' : ''}">
+    <div class="facts">Send Merlin out looking for a new play in the <b>${book === 'live' ? '🔴 LIVE' : '📄 PAPER'}</b> book, at the risk flavor you pick. Whatever it finds lands in your approval inbox below — nothing trades without both yeses and the magic tap.</div>
+    <div class="risks">
+      <div class="risk"><div class="rt">🛟 Steady</div><div class="rd">Closest to the money, more time on the clock — the calmest options Merlin will look at.</div><button class="riskbtn" ${open ? 'disabled' : ''} onclick="hunt('steady')">🔍 Hunt · Steady</button></div>
+      <div class="risk"><div class="rt">⚖️ Balanced</div><div class="rd">Merlin's standard discipline — the usual hunt, run by the usual rules.</div><button class="riskbtn" ${open ? 'disabled' : ''} onclick="hunt('balanced')">🔍 Hunt · Balanced</button></div>
+      <div class="risk"><div class="rt">🚀 Swing for the fences</div><div class="rd">Further out, faster, spicier — still never more at risk than the play's cost.</div><button class="riskbtn" ${open ? 'disabled' : ''} onclick="hunt('fences')">🔍 Hunt · Fences</button></div>
+    </div>`;
+  if (open) {
+    html += `<div class="huntstatus">🔍 <b>Merlin is hunting…</b> Risk: <b>${RISK_LABELS[open.risk] || open.risk}</b> · asked by <b>${open.requested_by}</b> · ${new Date(open.requested_at).toLocaleString()}<br><span style="color:var(--dim)">One hunt at a time in this book — the buttons wake back up when this one comes home.</span></div>`;
+  } else if (latest && latest.status === 'found') {
+    html += `<div class="huntstatus">🎯 <b>Found one — it's in your approval inbox below.</b> Risk: <b>${RISK_LABELS[latest.risk] || latest.risk}</b> · asked by <b>${latest.requested_by}</b>${latest.result_note ? `<br>🧠 ${latest.result_note}` : ''}</div>`;
+  } else if (latest && latest.status === 'nothing') {
+    html += `<div class="huntstatus">🛑 <b>No play found — the brain stood down.</b> Risk: <b>${RISK_LABELS[latest.risk] || latest.risk}</b> · asked by <b>${latest.requested_by}</b>${latest.result_note ? `<br>🧠 ${latest.result_note}` : ''}</div>`;
+  }
+  html += '<div class="huntstatus" id="huntmsg" style="color:var(--red);font-weight:700"></div></div>';
+  panel.innerHTML = html;
+}
+async function hunt(risk) {
+  const r = await fetch('/api/hunts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ book, risk }),
+  });
+  if (r.status === 401) { location.href = '/login'; return; }
+  if (r.status === 409) {
+    const d = await r.json().catch(() => ({}));
+    await load();
+    const m = document.getElementById('huntmsg');
+    if (m) m.textContent = d.error || 'Merlin is already hunting in this book — one hunt at a time.';
+    return;
+  }
+  load();
+}
 async function act(id, action) {
   const r = await fetch('/api/proposals/' + encodeURIComponent(id) + '/act', {
     method: 'POST',
@@ -362,6 +430,12 @@ function kindLabel(p) {
   if (type === 'spread') return p.type === 'put' ? 'PUT SPREAD' : 'CALL SPREAD';
   return p.type === 'call' ? 'CALL' : 'PUT';
 }
+
+// Where "See it at Alpaca" points, per book. Both go to the main
+// Alpaca dashboard — it carries Alpaca's own paper/live switcher.
+// paper.alpaca.markets was checked (Dec 1, 2026) and did not resolve /
+// connect sanely, so it is NOT linked — no dead links on this board.
+const ALPACA_URLS = { paper: 'https://app.alpaca.markets', live: 'https://app.alpaca.markets' };
 
 // Which book this browser is looking at. View preference only — it
 // lives in localStorage; all game data stays on the server.
@@ -380,6 +454,7 @@ async function load() {
   document.getElementById('me').textContent = d.me || '—';
   const pr = await fetch('/api/proposals');
   if (pr.ok) { const pd = await pr.json(); renderProposals(pd.proposals || [], pd.me, pd.players || d.players, book, d.game); }
+  renderHunts(d.hunts || []);
   const banner = document.getElementById('bookbanner');
   if (book === 'live') {
     banner.className = 'livebanner';
@@ -390,6 +465,10 @@ async function load() {
   }
   document.getElementById('btn-paper').className = book === 'paper' ? 'on-paper' : '';
   document.getElementById('btn-live').className = book === 'live' ? 'on-live' : '';
+  const alpacaLink = document.getElementById('alpaca-link');
+  alpacaLink.href = ALPACA_URLS[book];
+  alpacaLink.className = 'alpaca-btn' + (book === 'live' ? ' live' : '');
+  alpacaLink.textContent = book === 'live' ? 'See it at Alpaca — 🔴 LIVE account ↗' : 'See it at Alpaca ↗';
   const g = d.game || {};
   const positions = g.positions || [];
   const inPlay = positions.reduce((s, p) => s + (p.cost || 0), 0);
