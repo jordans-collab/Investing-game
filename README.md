@@ -155,6 +155,14 @@ the UP/DOWN picks on open plays — different thing entirely.)
   silence is a no.
 - Once released / denied / expired, the state is **final**; later taps
   don't move it.
+- **The loop closes on the card:** once the bot's synced state for that
+  book shows an open position stamped with the proposal's id, the
+  released card adds **“▶ BECAME A REAL PLAY”** with the position's
+  instrument + cost; if a closed entry ever carries the same id and its
+  realized P&L, the card instead reads **“▶ PLAYED — made $X / lost
+  $X.”** Display only, read from synced facts — no facts, the card just
+  stays plain RELEASED. (The bot stamps `proposal_id` on open positions
+  at buy time; its closed entries don't carry one yet.)
 
 **The bot's side of the contract** (same `x-sync-secret` key as sync):
 

@@ -250,7 +250,30 @@ function decisionMark(p, name) {
   if ((p.approvals || []).includes(name)) return '✓ said yes';
   return '— waiting';
 }
-function propCard(p, me, players) {
+// The loop, closed: did a released proposal actually become a play?
+// Read ONLY from facts in the synced state for this proposal's book —
+// an open position stamped with this proposal's id, or a closed entry
+// stamped the same way and carrying its realized P&L. No facts, no line:
+// the card just stays plain RELEASED. (The bot stamps proposal_id on
+// open positions at buy time; its closed entries don't carry one yet,
+// so the PLAYED line lights up only when a closed entry ever does.)
+function playLine(p, game) {
+  if (!game) return '';
+  const closed = (game.closed || []).find(c => c && c.proposal_id === p.id);
+  if (closed && typeof closed.pnl === 'number') {
+    return closed.pnl >= 0
+      ? `<div class="outcome"><span class="win">▶ PLAYED — made ${money2(closed.pnl)}</span></div>`
+      : `<div class="outcome"><span class="loss">▶ PLAYED — lost ${money2(Math.abs(closed.pnl))}</span></div>`;
+  }
+  const pos = (game.positions || []).find(x => x && x.proposal_id === p.id);
+  if (pos) {
+    const strikeBit = (pos.strike !== undefined && pos.strike !== null) ? ` · strike $${pos.strike}` : '';
+    const what = `${pos.underlying || pos.occ_symbol || ''} ${kindLabel(pos)}${strikeBit}`;
+    return `<div class="outcome"><span class="win">▶ BECAME A REAL PLAY</span> — ${what} · cost <b>${money(pos.cost)}</b></div>`;
+  }
+  return '';
+}
+function propCard(p, me, players, game) {
   const card = document.createElement('div');
   card.className = 'prop' + (p.book === 'live' ? ' live' : '');
   const badge = p.book === 'live'
@@ -297,20 +320,21 @@ function propCard(p, me, players) {
       : p.status === 'denied' ? '<span class="loss">🛑 KILLED — a no stops the play; the bot stands down</span>'
       : '<span style="color:var(--dim)">⌛ EXPIRED — nobody finished saying yes in time, so it\'s a no</span>';
     html += `<div class="outcome">${label}${p.status === 'released' ? '' : when}</div>`;
+    if (p.status === 'released') html += playLine(p, game);
   }
   card.innerHTML = html;
   return card;
 }
-function renderProposals(list, me, players, onlyBook) {
+function renderProposals(list, me, players, onlyBook, game) {
   const shown = onlyBook ? list.filter(p => (p.book || 'paper') === onlyBook) : list;
   const pending = shown.filter(p => p.status === 'pending' || p.status === 'ready');
   const decided = shown.filter(p => p.status !== 'pending' && p.status !== 'ready');
   const inbox = document.getElementById('proposals');
   inbox.innerHTML = pending.length ? '' : '<p class="facts">No plays waiting. The bot has to ask here before it trades — silence means no.</p>';
-  for (const p of pending) inbox.appendChild(propCard(p, me, players));
+  for (const p of pending) inbox.appendChild(propCard(p, me, players, game));
   const trail = document.getElementById('decided');
   trail.innerHTML = decided.length ? '' : '<p class="facts">Nothing decided yet — every yes and no lands here and stays.</p>';
-  for (const p of decided) trail.appendChild(propCard(p, me, players));
+  for (const p of decided) trail.appendChild(propCard(p, me, players, game));
   const marker = document.getElementById('propmarker');
   if (onlyBook) {
     const other = onlyBook === 'paper' ? 'live' : 'paper';
@@ -355,7 +379,7 @@ async function load() {
   const d = await r.json();
   document.getElementById('me').textContent = d.me || '—';
   const pr = await fetch('/api/proposals');
-  if (pr.ok) { const pd = await pr.json(); renderProposals(pd.proposals || [], pd.me, pd.players || d.players, book); }
+  if (pr.ok) { const pd = await pr.json(); renderProposals(pd.proposals || [], pd.me, pd.players || d.players, book, d.game); }
   const banner = document.getElementById('bookbanner');
   if (book === 'live') {
     banner.className = 'livebanner';
