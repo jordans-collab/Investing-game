@@ -1,0 +1,202 @@
+# The Investing Game — Jordan & Jordan's Board
+
+A private two-player game board for Jordan South and Jordan Moore. Not a
+product, not for sale — a fun way to work together on something and make
+some money.
+
+Merlin's bot plays a paper-trading challenge on Alpaca (start $30,000,
+goal $300,000, a 4-rung options ladder). This app is the scoreboard:
+the stack, the ladder, the open plays, the trade log — and a game on top
+of the game. On every open play, each player calls **UP** (it climbs) or
+**DOWN**. When a play closes, the scoreboard settles the picks.
+
+**This is PAPER.** Practice money, real prices. No real dollar is in the
+connected account, and this app cannot place orders — it only displays
+state the bot pushes to it and records picks.
+
+## Run it
+
+```bash
+npm install
+npm start            # http://localhost:3000
+```
+
+Environment:
+
+| Var | Meaning |
+| --- | --- |
+| `PORT` | Port to listen on (default 3000) |
+| `DATA_DIR` | Where game + picks JSON live (default `./data`) |
+| `SYNC_SECRET` | Shared secret the bot must send to `POST /api/sync` |
+
+On first boot the app seeds each book from `seed/` — snapshots of the
+bot's real state (`~/workspace/business/alpaca-bot/state/` for paper,
+`state-live/` for live). After that, synced state wins.
+
+## Two books — PAPER ⇄ LIVE
+
+One app, two completely separate games:
+
+| Book | Game | Money |
+| --- | --- | --- |
+| **paper** | $30,000 → $300,000 | practice money, real prices |
+| **live** | $100 → $1,000 | **real money** |
+
+The toggle at the top of the board switches books; **every** section
+follows — stack, ladder, open plays and their brain cards, the brain
+log, picks, the picks scoreboard, and the proposals inbox. LIVE wears
+a red banner and red accents so the two can never be confused. The
+choice is remembered per browser (localStorage — a view preference
+only; all game data stays on the server).
+
+Nothing leaks across books: each book has its own state file
+(`data/game-paper.json`, `data/game-live.json`), picks are recorded
+per book, proposals carry their book, and pick settling happens inside
+the book the state belongs to. The proposals inbox shows the selected
+book's proposals — and raises a red flag on the board if the *other*
+book has a play waiting, so a live proposal is never missed while
+you're looking at paper. (An install from before books keeps its old
+`game.json`: it becomes the paper book untouched on first boot.)
+
+## Sign-in (two players, nobody else)
+
+The board sits behind a sign-in page. There are exactly two accounts —
+**Jordan** and **Jordan Moore** — and **no password is seeded anywhere**:
+nothing in this repo, the seed, or the code can sign anybody in.
+
+**First run — each player sets their own password:**
+
+1. Open the app. You're sent to `/login`, which shows one card per player.
+2. While your account has no password, your card says **“set your
+   password.”** Choose a password (6+ characters) and confirm it. You're
+   signed in on the spot, and that setup door closes for your account
+   for good.
+3. Jordan and Jordan Moore each do this for their own account, on their
+   own device, whenever they first show up — the two setups are
+   independent, and neither player ever sees or sets the other's.
+
+From then on it's ordinary password sign-in. Passwords are stored only
+in `DATA_DIR/users.json` as **scrypt hashes with per-user salts** (Node's
+built-in `crypto`) — never in plain text, never in the repo. Signing in
+sets an httpOnly session cookie; sessions live server-side in
+`DATA_DIR/sessions.json` with a 30-day expiry, so a signed-in browser
+stays signed in across server restarts. A signed-in player can change
+their password from the board (**Change my password** — current password
+required). There is no password-reset flow: forget it and the fix is to
+delete that player's entry from `users.json` on the server, which
+re-opens their one-time setup.
+
+Picks are personal now: the board shows both players' calls side by
+side, but the pick buttons only exist under **your** name — a pick is
+recorded under whoever is signed in, and the request never names a
+player.
+
+## The sync interface (how the bot feeds the board)
+
+```
+POST /api/sync
+Header: x-sync-secret: <SYNC_SECRET>
+Body: {
+  "book": "paper" | "live",        // optional — absent means "paper"
+  "state": { ...the bot's state.json object... },
+  "trades_text": "...the bot's trades.md, one '- ...' line per entry..."
+}
+```
+
+A sync lands **only** in its book: the other book's state, trades, and
+pick settling are untouched.
+
+(`trades` as an array of strings also works.) The sync replaces the app's
+copy of the game state and trade log, then settles any picks whose
+positions have closed. A pick's outcome is read only from facts in the
+payload — the state `closed` entries or a SELL/CLOSE log line with a
+dollar figure. No facts, no settlement: the pick sits at
+"awaiting result" instead of the app inventing a price.
+
+Other endpoints:
+
+- `GET /api/state` — everything the board renders: game, trades, picks,
+  scoreboard, and `me` (the signed-in player). Requires a session.
+- `POST /api/picks` — `{ "position_id": "...", "pick": "UP" | "DOWN" }`,
+  session required. The pick is recorded under the signed-in player.
+  One live pick per player per position; posting again changes the call.
+- `GET /api/auth/status` — `{ me, players: [{ name, has_password }] }`;
+  drives the login page's sign-in vs. set-your-password cards.
+- `POST /api/auth/setup` — `{ player, password }`; only works while that
+  player has no password set (first run), then signs them in.
+- `POST /api/auth/login` — `{ player, password }`; sets the session cookie.
+- `POST /api/auth/logout` — ends the session.
+- `POST /api/auth/change-password` — `{ current_password, new_password }`,
+  session required.
+- `POST /api/sync` is the one door with no session: it's the bot's, and
+  the `x-sync-secret` header is its only key, exactly as before.
+
+## Proposals — the bot asks first
+
+Jordan's rule: **the bot makes an informed choice and asks permission in
+the app.** It may only trade a play after approval here. The board's
+**“Plays Waiting for Your OK”** inbox holds the proposals; decided ones
+move to **“Decided — the Trust Trail”** and stay visible forever.
+
+**THE RULE**
+
+- **Denied** the moment *either* player denies.
+- **Approved** only when *both* Jordan and Jordan Moore have approved
+  and neither has denied.
+- **Expired** when the proposal's deadline passes undecided — silence
+  is a no.
+- Once decided (approved / denied / expired), the decision is **final**;
+  later taps don't move it.
+
+**The bot's side of the contract** (same `x-sync-secret` key as sync):
+
+```
+POST /api/proposals
+Body: { id, book: "paper" | "live", title, instrument,
+        mode: "day" | "swing", rung (number | null),
+        est_cost, max_loss,
+        reason,   // the informed-choice writeup: catalyst + why this
+                  // contract (strike distance, open interest, spread)
+        exits,    // the watcher rules for this play, in plain words
+        expires_at }   // ISO deadline for the decision
+→ stored PENDING with empty approvals. A duplicate id replaces
+  nothing and returns the existing proposal.
+
+GET /api/proposals/:id/decision
+→ { id, status: "pending" | "approved" | "denied" | "expired",
+    approvals: [player names], denied_by: name | null }
+  The bot polls this before trading: "approved" is the only go.
+```
+
+Players act via `POST /api/proposals/:id/act` with
+`{ "action": "approve" | "deny" }` — session required, recorded under
+the signed-in player only (a `player` field in the request is ignored).
+Approving a play approves its stated exits: the watcher then sells on
+them without asking again.
+
+## The road to live
+
+1. **Deploy (Jordan's clicks — the repo carries `railway.json` with the
+   start command; Railway sets `PORT` itself):**
+   1. railway.app → **New Project** → **Deploy from GitHub repo** →
+      pick **jordans-collab/investing-game** (connect GitHub first if
+      it asks).
+   2. Open the new service → **Variables** → add two:
+      `SYNC_SECRET` = the exact value in
+      `~/workspace/business/investing-game-app/.env.local` (Merlin has
+      it — it is never committed), and `DATA_DIR` = `/data`.
+   3. Service → **Settings** → **Volumes** → **New Volume** → mount
+      path `/data`, 1 GB. **Do not skip this:** without the volume,
+      passwords, picks, and game state reset on every redeploy.
+   4. Service → **Settings** → **Networking** → **Generate Domain** —
+      that's the public `*.up.railway.app` address.
+   5. Open the address: each player sets their own password on first
+      sign-in (see “Sign-in” above), and the board is live.
+2. **Bot hookup (next build):** the bot gets a small push step that POSTs
+   its state + trade log to `/api/sync` after every move, so the board is
+   never stale.
+3. **Real money (later, locked):** the sign-in page has landed (see
+   “Sign-in” above) — two accounts, passwords each player sets
+   themselves. Live trading stays behind its own separate lock: the
+   bot's live endpoint refuses to start without an explicit confirm,
+   and real money moves only on Jordan's word.
