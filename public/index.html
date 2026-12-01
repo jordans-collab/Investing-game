@@ -64,6 +64,10 @@
   .decisions { font-size:14.5px; margin-top:10px; line-height:1.6; }
   .count { color:var(--yellow); font-weight:700; }
   .prop .outcome { font-weight:800; margin-top:10px; font-size:15px; }
+  .readystate { background:#2a2303; border:2px solid var(--yellow); color:var(--yellow); border-radius:10px;
+                padding:10px 12px; margin-top:10px; font-size:15px; font-weight:700; }
+  button.magic { display:block; width:100%; margin-top:10px; padding:15px 10px; font-size:18px; font-weight:800;
+                 border:none; border-radius:10px; background:var(--yellow); color:#000; cursor:pointer; }
   button.pick.ok.sel { border-color:var(--green); color:var(--green); }
   button.pick.no.sel { border-color:var(--red); color:var(--red); }
   .marker { background:#2a0d0d; border:2px solid var(--red); color:#ffb3b3; border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:14.5px; line-height:1.5; }
@@ -74,6 +78,7 @@
   .picker .btns { display:flex; gap:8px; }
   button.pick { flex:1; padding:11px 0; font-size:15px; font-weight:800; border-radius:9px; border:2px solid var(--line);
                 background:#1e1e1e; color:var(--text); cursor:pointer; }
+  button.pick.up, button.pick.down { font-size:13.5px; padding:11px 2px; }
   button.pick.up.sel { border-color:var(--green); color:var(--green); }
   button.pick.down.sel { border-color:var(--red); color:var(--red); }
   .versus { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:stretch; }
@@ -89,6 +94,9 @@
   .picker .call { font-size:15px; font-weight:800; padding:11px 0; text-align:center; border:2px dashed var(--line); border-radius:9px; color:var(--dim); }
   .picker .call.up { color:var(--green); border-style:solid; border-color:var(--green); }
   .picker .call.down { color:var(--red); border-style:solid; border-color:var(--red); }
+  .picker .yourcall { margin-top:8px; font-size:13.5px; font-weight:700; color:var(--dim); text-align:center; }
+  .picker .yourcall.up { color:var(--green); }
+  .picker .yourcall.down { color:var(--red); }
   .picker .you { color:var(--yellow); font-size:11px; font-weight:800; letter-spacing:.05em; }
   .account { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;
              background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:14px; }
@@ -170,6 +178,7 @@
   <div id="decided"></div>
 
   <h2>📈 Open Plays</h2>
+  <p class="facts" style="margin-bottom:10px">Your call: when this play closes, will it have made money or lost money? Call it right, get a point. Bragging rights only — no money rides on picks.</p>
   <div id="positions"></div>
 
   <h2>🤖 How the Bot Sells (the rules it can't break)</h2>
@@ -186,7 +195,7 @@
     <p><b>A "call" is a bet the stock goes UP.</b> The <b>strike</b> is the price it needs to climb past. The <b>expiry</b> is the deadline — after that date the bet is worthless.</p>
     <p><b>Cost math:</b> option price × 100 × number of contracts. A $5.65 option × 100 × 21 contracts = $11,865 riding on the play.</p>
     <p><b>Ladder plays</b> count — they climb the rungs toward the goal. <b>Warm-up plays</b> are practice swings: real bot rules, but they don't move the ladder or the strikes.</p>
-    <p><b>Your picks:</b> on every open play, each of you calls UP (it climbs) or DOWN. When the play closes, the scoreboard settles it — get it right, take the point.</p>
+    <p><b>Your picks:</b> on every open play, each of you calls UP (the play makes money) or DOWN (the play loses money). When the play closes, the scoreboard settles it — get it right, take the point. Bragging rights only — no money rides on picks.</p>
   </div>
 
   <h2>🧠 Brain Log — the Bot's Decision Diary</h2>
@@ -237,8 +246,8 @@ function countdown(iso) {
   return `expires in ${m}m`;
 }
 function decisionMark(p, name) {
-  if (p.denied_by === name) return '✕ denied';
-  if ((p.approvals || []).includes(name)) return '✓ approved';
+  if (p.denied_by === name) return '✕ said no';
+  if ((p.approvals || []).includes(name)) return '✓ said yes';
   return '— waiting';
 }
 function propCard(p, me, players) {
@@ -254,20 +263,28 @@ function propCard(p, me, players) {
     <div class="facts">${bits.filter(Boolean).join(' · ')}<br>
     Est. cost <b>${money2(p.est_cost)}</b> · max loss <b>${money2(p.max_loss)}</b> — the loss can never grow past that</div>
     <div class="reason">🧠 <b>Why:</b> ${p.reason || '—'}</div>
-    <div class="exits">🚪 <b>Exits:</b> ${p.exits || '—'}<br><b>Approving this play approves these exits — the watcher sells on them without asking again.</b></div>`;
-  if (p.status === 'pending' && p.expires_at) {
-    html += `<div class="decisions">⏳ <span class="count">${countdown(p.expires_at)}</span> — no answer by then means no.</div>`;
+    <div class="exits">🚪 <b>Exits:</b> ${p.exits || '—'}<br><b>Saying yes to this play approves these exits — the watcher sells on them without asking again.</b></div>`;
+  if (p.status === 'pending' || p.status === 'ready') {
+    if (p.expires_at) {
+      html += `<div class="decisions">⏳ <span class="count">${countdown(p.expires_at)}</span> — no answer by then means no.</div>`;
+    }
+    html += p.status === 'ready'
+      ? `<div class="readystate">✅ Both said yes — tap <b>Work your magic</b> to send Merlin</div>`
+      : `<div class="decisions">🗳️ <b>Waiting for both yeses</b> — this vote is yes-or-no on the play, not an UP/DOWN pick.</div>`;
   }
   html += `<div class="decisions">${players.map(n => `<b>${n}</b> ${decisionMark(p, n)}`).join(' &nbsp;·&nbsp; ')}</div>`;
-  if (p.status === 'pending') {
+  if (p.status === 'pending' || p.status === 'ready') {
+    if (p.status === 'ready') {
+      html += `<button class="magic" onclick="act('${p.id}','release')">✨ Work your magic, Merlin</button>`;
+    }
     html += '<div class="picks">';
     for (const name of players) {
       const who = name + (name === me ? ' <span class="you">· YOU</span>' : '');
       if (name === me) {
         const mine = (p.approvals || []).includes(name);
         html += `<div class="picker"><div class="who">${who}</div><div class="btns">
-          <button class="pick ok ${mine ? 'sel' : ''}" onclick="act('${p.id}','approve')">✓ APPROVE</button>
-          <button class="pick no" onclick="act('${p.id}','deny')">✕ DENY</button>
+          <button class="pick ok ${mine ? 'sel' : ''}" onclick="act('${p.id}','approve')">YES — run this play</button>
+          <button class="pick no" onclick="act('${p.id}','deny')">NO — kill it</button>
         </div></div>`;
       } else {
         html += `<div class="picker"><div class="who">${who}</div><div class="call">${decisionMark(p, name)}</div></div>`;
@@ -276,18 +293,18 @@ function propCard(p, me, players) {
     html += '</div>';
   } else {
     const when = p.decided_at ? ' · ' + new Date(p.decided_at).toLocaleString() : '';
-    const label = p.status === 'approved' ? '<span class="win">✅ APPROVED — the bot may trade this</span>'
-      : p.status === 'denied' ? '<span class="loss">🛑 DENIED — the bot stands down</span>'
-      : '<span style="color:var(--dim)">⌛ EXPIRED — nobody said yes in time, so it\'s a no</span>';
-    html += `<div class="outcome">${label}${when}</div>`;
+    const label = p.status === 'released' ? `<span class="win">✨ RELEASED — Merlin's on it</span>${p.released_by ? ` · sent by <b>${p.released_by}</b>` : ''}${p.released_at ? ' · ' + new Date(p.released_at).toLocaleString() : ''}`
+      : p.status === 'denied' ? '<span class="loss">🛑 KILLED — a no stops the play; the bot stands down</span>'
+      : '<span style="color:var(--dim)">⌛ EXPIRED — nobody finished saying yes in time, so it\'s a no</span>';
+    html += `<div class="outcome">${label}${p.status === 'released' ? '' : when}</div>`;
   }
   card.innerHTML = html;
   return card;
 }
 function renderProposals(list, me, players, onlyBook) {
   const shown = onlyBook ? list.filter(p => (p.book || 'paper') === onlyBook) : list;
-  const pending = shown.filter(p => p.status === 'pending');
-  const decided = shown.filter(p => p.status !== 'pending');
+  const pending = shown.filter(p => p.status === 'pending' || p.status === 'ready');
+  const decided = shown.filter(p => p.status !== 'pending' && p.status !== 'ready');
   const inbox = document.getElementById('proposals');
   inbox.innerHTML = pending.length ? '' : '<p class="facts">No plays waiting. The bot has to ask here before it trades — silence means no.</p>';
   for (const p of pending) inbox.appendChild(propCard(p, me, players));
@@ -297,7 +314,7 @@ function renderProposals(list, me, players, onlyBook) {
   const marker = document.getElementById('propmarker');
   if (onlyBook) {
     const other = onlyBook === 'paper' ? 'live' : 'paper';
-    const waiting = list.filter(p => (p.book || 'paper') === other && p.status === 'pending');
+    const waiting = list.filter(p => (p.book || 'paper') === other && (p.status === 'pending' || p.status === 'ready'));
     marker.innerHTML = waiting.length
       ? `<div class="marker">⚠️ <b>${waiting.length} play${waiting.length > 1 ? 's' : ''} waiting for an OK in the ${other === 'live' ? '🔴 LIVE' : '📄 PAPER'} book</b> — don't miss it.<button class="mini" onclick="setBook('${other}')">Look now</button></div>`
       : '';
@@ -342,7 +359,7 @@ async function load() {
   const banner = document.getElementById('bookbanner');
   if (book === 'live') {
     banner.className = 'livebanner';
-    banner.innerHTML = '🔴 LIVE — REAL MONEY<small>Real dollars in this book. The bot trades here only after BOTH players approve a play in the inbox below.</small>';
+    banner.innerHTML = '🔴 LIVE — REAL MONEY<small>Real dollars in this book. The bot trades here only after both players say yes to a play in the inbox below AND one of you taps “Work your magic”.</small>';
   } else {
     banner.className = 'paper';
     banner.innerHTML = '📄 PAPER GAME — PRACTICE MONEY, REAL PRICES<small>Nobody\'s real dollar is in this account. This is the rehearsal.</small>';
@@ -411,12 +428,12 @@ async function load() {
       const who = name + (name === d.me ? ' <span class="you">· YOU</span>' : '');
       if (name === d.me) {
         html += `<div class="picker"><div class="who">${who}</div><div class="btns">
-          <button class="pick up ${theirs && theirs.pick === 'UP' ? 'sel' : ''}" onclick="pick('${p.id}','UP')">▲ UP</button>
-          <button class="pick down ${theirs && theirs.pick === 'DOWN' ? 'sel' : ''}" onclick="pick('${p.id}','DOWN')">▼ DOWN</button>
-        </div></div>`;
+          <button class="pick up ${theirs && theirs.pick === 'UP' ? 'sel' : ''}" onclick="pick('${p.id}','UP')">▲ UP · makes money</button>
+          <button class="pick down ${theirs && theirs.pick === 'DOWN' ? 'sel' : ''}" onclick="pick('${p.id}','DOWN')">▼ DOWN · loses money</button>
+        </div>${theirs ? `<div class="yourcall ${theirs.pick === 'UP' ? 'up' : 'down'}">Your call: ${theirs.pick === 'UP' ? 'UP (makes money)' : 'DOWN (loses money)'}</div>` : ''}</div>`;
       } else {
         const call = theirs
-          ? `<div class="call ${theirs.pick === 'UP' ? 'up' : 'down'}">${theirs.pick === 'UP' ? '▲ UP' : '▼ DOWN'}</div>`
+          ? `<div class="call ${theirs.pick === 'UP' ? 'up' : 'down'}">${theirs.pick === 'UP' ? '▲ UP (makes money)' : '▼ DOWN (loses money)'}</div>`
           : '<div class="call">no call yet</div>';
         html += `<div class="picker"><div class="who">${who}</div>${call}</div>`;
       }
@@ -424,7 +441,7 @@ async function load() {
     html += '</div>';
     if (settled.length) {
       html += '<div class="settled">' + settled.map(x =>
-        `${x.player} called ${x.pick}: <span class="${x.result === 'win' ? 'win' : 'loss'}">${x.result === 'win' ? 'WON' : 'LOST'}</span>`).join(' · ') + '</div>';
+        `${x.player} called ${x.pick === 'UP' ? 'UP (makes money)' : 'DOWN (loses money)'}: <span class="${x.result === 'win' ? 'win' : 'loss'}">${x.result === 'win' ? 'WON' : 'LOST'}</span>`).join(' · ') + '</div>';
     }
     card.innerHTML = html;
     wrap.appendChild(card);

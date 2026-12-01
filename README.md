@@ -134,19 +134,27 @@ Other endpoints:
 ## Proposals — the bot asks first
 
 Jordan's rule: **the bot makes an informed choice and asks permission in
-the app.** It may only trade a play after approval here. The board's
-**“Plays Waiting for Your OK”** inbox holds the proposals; decided ones
-move to **“Decided — the Trust Trail”** and stay visible forever.
+the app.** It may only trade a play after permission here — and
+permission is a flow, not a vote count. The board's **“Plays Waiting for
+Your OK”** inbox holds the proposals; finished ones move to **“Decided —
+the Trust Trail”** and stay visible forever. (These yes/no votes are NOT
+the UP/DOWN picks on open plays — different thing entirely.)
 
-**THE RULE**
+**THE FLOW**
 
-- **Denied** the moment *either* player denies.
-- **Approved** only when *both* Jordan and Jordan Moore have approved
-  and neither has denied.
-- **Expired** when the proposal's deadline passes undecided — silence
-  is a no.
-- Once decided (approved / denied / expired), the decision is **final**;
-  later taps don't move it.
+1. **Pending** — the proposal lands; both players vote **YES — run this
+   play** or **NO — kill it**.
+2. **Ready** — *both* players said yes. Still not released: the card
+   shows a big **“✨ Work your magic, Merlin”** button. Either signed-in
+   player may tap it.
+3. **Released** — the magic tap happened. This is the *only* state the
+   bot trades on. The trust trail records who tapped it and when.
+- **Denied** the moment *either* player says no — at any point before
+  release, including at ready.
+- **Expired** when the deadline passes while pending *or* ready —
+  silence is a no.
+- Once released / denied / expired, the state is **final**; later taps
+  don't move it.
 
 **The bot's side of the contract** (same `x-sync-secret` key as sync):
 
@@ -163,16 +171,20 @@ Body: { id, book: "paper" | "live", title, instrument,
   nothing and returns the existing proposal.
 
 GET /api/proposals/:id/decision
-→ { id, status: "pending" | "approved" | "denied" | "expired",
-    approvals: [player names], denied_by: name | null }
-  The bot polls this before trading: "approved" is the only go.
+→ { id, status: "pending" | "ready" | "released" | "denied" | "expired",
+    approvals: [player names], denied_by: name | null,
+    released_by: name | null }
+  The bot polls this before trading: "released" is the ONLY go.
+  "ready" (both yeses in) is not enough — nobody trades until a player
+  taps the magic button.
 ```
 
 Players act via `POST /api/proposals/:id/act` with
-`{ "action": "approve" | "deny" }` — session required, recorded under
-the signed-in player only (a `player` field in the request is ignored).
-Approving a play approves its stated exits: the watcher then sells on
-them without asking again.
+`{ "action": "approve" | "deny" | "release" }` — session required,
+recorded under the signed-in player only (a `player` field in the
+request is ignored). `release` is the “Work your magic” tap and only
+works from **ready**. Saying yes to a play approves its stated exits:
+once released, the watcher sells on them without asking again.
 
 ## The road to live
 

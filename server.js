@@ -362,21 +362,28 @@ app.post('/api/picks', requireAuth, (req, res) => {
   res.json({ ok: true, book, picks: bookPicks, scoreboard: scoreboard(bookPicks) });
 });
 
-// ---- proposals: the bot asks, both players decide -----------------------------
+// ---- proposals: the bot asks, both players decide, one tap releases --------
 // Jordan's rule: the bot makes an informed proposal and may only trade
-// after permission HERE. THE RULE: denied the moment EITHER player
-// denies; approved only when BOTH Jordan and Jordan Moore have approved
-// and neither denied; expired when the deadline passes undecided —
-// silence is a no. Once a proposal reaches a final state (approved /
-// denied / expired) it never moves again.
+// after permission HERE — and permission is a flow, not a vote count:
+//   pending  — waiting for both yeses (a YES here is NOT the UP/DOWN pick)
+//   ready    — BOTH players said yes; still not released. Either player
+//              may tap "Work your magic" to send the play to the bot.
+//   released — the magic tap happened; the ONLY state the bot trades on.
+// A NO from either player kills the proposal at ANY point before release
+// (including at ready). The deadline applies while pending OR ready —
+// silence is a no. Released / denied / expired are final.
+const PROPOSAL_FINAL = ['released', 'denied', 'expired'];
 function loadProposals() { return readJson(PROPOSALS_FILE, []); }
 function proposalStatus(p) {
-  if (p.status && p.status !== 'pending') return p.status; // final is final
-  let s = 'pending';
+  if (p.status && PROPOSAL_FINAL.includes(p.status)) return p.status; // final is final
+  let s;
   if (p.denied_by) s = 'denied';
-  else if (PLAYERS.every(n => (p.approvals || []).includes(n))) s = 'approved';
+  else if (p.released_by) s = 'released';
   else if (p.expires_at && Date.now() > Date.parse(p.expires_at)) s = 'expired';
-  if (s !== 'pending') { p.status = s; p.decided_at = new Date().toISOString(); }
+  else if (PLAYERS.every(n => (p.approvals || []).includes(n))) s = 'ready';
+  else s = 'pending';
+  p.status = s;
+  if (PROPOSAL_FINAL.includes(s) && !p.decided_at) p.decided_at = new Date().toISOString();
   return s;
 }
 function refreshProposals() {
@@ -420,6 +427,8 @@ app.post('/api/proposals', (req, res) => {
     expires_at: b.expires_at || null,
     approvals: [],
     denied_by: null,
+    released_by: null,
+    released_at: null,
     status: 'pending',
     received_at: new Date().toISOString(),
     decided_at: null,
@@ -429,12 +438,14 @@ app.post('/api/proposals', (req, res) => {
   res.json({ ok: true, proposal: publicProposal(p) });
 });
 
-// The bot polls this before trading: has the play been approved by BOTH?
+// The bot polls this before trading. It executes ONLY on "released" —
+// both yeses alone ("ready") are not enough; a player must tap the
+// "Work your magic" button to send the play.
 app.get('/api/proposals/:id/decision', (req, res) => {
   if (!requireSyncSecret(req, res)) return;
   const p = refreshProposals().find(x => x.id === req.params.id);
   if (!p) return res.status(404).json({ error: 'no such proposal' });
-  res.json({ id: p.id, status: p.status, approvals: p.approvals || [], denied_by: p.denied_by || null });
+  res.json({ id: p.id, status: p.status, approvals: p.approvals || [], denied_by: p.denied_by || null, released_by: p.released_by || null });
 });
 
 // Players see the whole inbox (both books; the board filters by the
@@ -443,19 +454,26 @@ app.get('/api/proposals', requireAuth, (req, res) => {
   res.json({ proposals: refreshProposals().map(publicProposal), me: req.player, players: PLAYERS });
 });
 
-// A player decides. The decision is recorded under the signed-in name —
-// the request never names a player, and spoofed fields are ignored.
+// A player acts. The act is recorded under the signed-in name — the
+// request never names a player, and spoofed fields are ignored.
+//   approve — say yes (while pending or ready)
+//   deny    — say no; kills the play any time before release
+//   release — the "Work your magic" tap; only from ready (both yeses in)
 app.post('/api/proposals/:id/act', requireAuth, (req, res) => {
   const { action } = req.body || {};
-  if (!['approve', 'deny'].includes(action)) return res.status(400).json({ error: 'action must be approve or deny' });
+  if (!['approve', 'deny', 'release'].includes(action)) return res.status(400).json({ error: 'action must be approve, deny or release' });
   const list = refreshProposals();
   const p = list.find(x => x.id === req.params.id);
   if (!p) return res.status(404).json({ error: 'no such proposal' });
-  if (p.status !== 'pending') return res.status(409).json({ error: `already ${p.status} — the decision is final` });
+  if (PROPOSAL_FINAL.includes(p.status)) return res.status(409).json({ error: `already ${p.status} — the decision is final` });
   if (action === 'approve') {
     if (!p.approvals.includes(req.player)) p.approvals.push(req.player);
-  } else {
+  } else if (action === 'deny') {
     p.denied_by = req.player;
+  } else { // release
+    if (p.status !== 'ready') return res.status(409).json({ error: 'not ready — both players must say yes first' });
+    p.released_by = req.player;
+    p.released_at = new Date().toISOString();
   }
   proposalStatus(p);
   writeJson(PROPOSALS_FILE, list);
