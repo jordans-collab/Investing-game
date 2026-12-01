@@ -18,11 +18,28 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const SYNC_SECRET = process.env.SYNC_SECRET || '';
+
+// ---- Web Push (real phone notifications) ------------------------------------
+// VAPID keys live ONLY in env vars — never in the repo. Without them the
+// in-app bell still works; push just stays off. The web-push package does
+// the RFC 8291 payload encryption; a failed push must never block or
+// break the action that caused the notification.
+let webpush = null;
+try { webpush = require('web-push'); } catch { webpush = null; }
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:investing-game@localhost';
+const PUSH_ENABLED = !!(webpush && VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
+if (PUSH_ENABLED) {
+  try { webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY); }
+  catch (e) { console.error('VAPID setup failed — push disabled:', e.message); }
+}
 
 const PLAYERS = ['Jordan', 'Jordan Moore'];
 const RUNG_FRACTIONS = [0.40, 0.80, 1.50, 2.50]; // of start_cash, mirrors bot.py
@@ -39,6 +56,8 @@ const PROPOSALS_FILE = path.join(DATA_DIR, 'proposals.json');
 const HUNTS_FILE = path.join(DATA_DIR, 'hunts.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
+const NOTIFICATIONS_FILE = path.join(DATA_DIR, 'notifications.json');
+const PUSH_SUBS_FILE = path.join(DATA_DIR, 'push-subscriptions.json');
 
 function readJson(file, fallback) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
@@ -84,6 +103,8 @@ function validBook(v) { return BOOKS.includes(v) ? v : null; }
 if (!fs.existsSync(PICKS_FILE)) writeJson(PICKS_FILE, []);
 if (!fs.existsSync(PROPOSALS_FILE)) writeJson(PROPOSALS_FILE, []);
 if (!fs.existsSync(HUNTS_FILE)) writeJson(HUNTS_FILE, []);
+if (!fs.existsSync(NOTIFICATIONS_FILE)) writeJson(NOTIFICATIONS_FILE, []);
+if (!fs.existsSync(PUSH_SUBS_FILE)) writeJson(PUSH_SUBS_FILE, []);
 // Accounts start with NO password set — each player sets their own on
 // first sign-in. Nothing password-shaped ever lives in the repo or seed.
 if (!fs.existsSync(USERS_FILE)) {
@@ -161,6 +182,83 @@ function requireAuth(req, res, next) {
   }
   req.player = player;
   next();
+}
+
+// ---- player notifications: the bell + real phone pushes --------------------
+// When one player acts, the OTHER player hears about it — a bell entry
+// inside the app, and a Web Push to their phones if they've turned
+// notifications on. A notification is a side effect only: creating one
+// must never block or break the action that caused it, so everything in
+// this section fails soft.
+const NOTIF_CAP_PER_PLAYER = 100;
+const RISK_LABELS_SERVER = { steady: 'Steady', balanced: 'Balanced', fences: 'Swing for the fences' };
+function otherPlayer(name) { return PLAYERS.find(n => n !== name) || null; }
+function bookLabel(book) { return book === 'live' ? 'LIVE' : 'PAPER'; }
+function playName(p) { return (p && (p.title || p.instrument)) || 'a play'; }
+function positionName(pos) {
+  if (!pos) return 'a play';
+  const bits = [pos.underlying || pos.occ_symbol || ''];
+  if (pos.strike !== undefined && pos.strike !== null) bits.push('$' + pos.strike);
+  if (pos.type) bits.push(String(pos.type));
+  else if (pos.asset_type && pos.asset_type !== 'option') bits.push(String(pos.asset_type));
+  return bits.filter(Boolean).join(' ') || 'a play';
+}
+function loadNotifications() { return readJson(NOTIFICATIONS_FILE, []); }
+
+function loadPushSubs() { return readJson(PUSH_SUBS_FILE, []); }
+function savePushSubs(list) { writeJson(PUSH_SUBS_FILE, list); }
+function removePushSub(endpoint) {
+  const list = loadPushSubs();
+  const next = list.filter(s => s.endpoint !== endpoint);
+  if (next.length !== list.length) savePushSubs(next);
+}
+// Fire-and-forget delivery to the player's subscribed devices, with the
+// same words as the bell entry. Dead subscriptions (the push service
+// answers 404/410) remove themselves.
+function sendPush(recipient, text, book) {
+  if (!PUSH_ENABLED) return;
+  try {
+    const subs = loadPushSubs().filter(s => s.player === recipient);
+    if (!subs.length) return;
+    const payload = JSON.stringify({ title: 'The Investing Game', body: String(text || ''), book: book || 'paper' });
+    for (const s of subs) {
+      webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload).catch(err => {
+        if (err && (err.statusCode === 404 || err.statusCode === 410)) removePushSub(s.endpoint);
+      });
+    }
+  } catch { /* push is a bonus — the bell entry is already saved */ }
+}
+
+function notify(recipient, actor, book, text) {
+  try {
+    if (!PLAYERS.includes(recipient) || recipient === actor) return; // never notify yourself
+    const bk = validBook(book) || 'paper';
+    const list = loadNotifications();
+    list.push({
+      id: 'notif-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+      to: recipient,
+      from: actor || null,
+      book: bk,
+      text: String(text || ''),
+      created_at: new Date().toISOString(),
+      read: false,
+    });
+    // Keep only the newest NOTIF_CAP_PER_PLAYER entries per player.
+    const kept = {};
+    const trimmed = [];
+    for (let i = list.length - 1; i >= 0; i--) {
+      const n = list[i];
+      kept[n.to] = (kept[n.to] || 0) + 1;
+      if (kept[n.to] <= NOTIF_CAP_PER_PLAYER) trimmed.push(n);
+    }
+    trimmed.reverse();
+    writeJson(NOTIFICATIONS_FILE, trimmed);
+    sendPush(recipient, text, bk);
+  } catch { /* a notification must never break the action behind it */ }
+}
+function notifyOther(actor, book, text) {
+  const other = otherPlayer(actor);
+  if (other) notify(other, actor, book, text);
 }
 
 // ---- pick settlement -------------------------------------------------------
@@ -342,6 +440,7 @@ app.post('/api/picks', requireAuth, (req, res) => {
   if (!pos) return res.status(404).json({ error: 'position is not open in the ' + book + ' book' });
   const picks = readJson(PICKS_FILE, []);
   const existing = picks.find(p => p.player === player && p.position_id === position_id && (p.book || 'paper') === book && p.status !== 'settled');
+  const prevPick = existing ? existing.pick : null;
   if (existing) {
     existing.pick = pick;
     existing.updated_at = new Date().toISOString();
@@ -362,8 +461,65 @@ app.post('/api/picks', requireAuth, (req, res) => {
     });
   }
   writeJson(PICKS_FILE, picks);
+  // A new call (or a changed mind) tells the other player — same call
+  // tapped twice doesn't.
+  if (pick !== prevPick) {
+    const words = pick === 'UP' ? 'called UP · makes money' : 'called DOWN · loses money';
+    notifyOther(player, book, `${player} ${words} on ${positionName(pos)} · ${bookLabel(book)}`);
+  }
   const bookPicks = picks.filter(p => (p.book || 'paper') === book);
   res.json({ ok: true, book, picks: bookPicks, scoreboard: scoreboard(bookPicks) });
+});
+
+// ---- notification + push endpoints (signed-in players only) -----------------
+app.get('/api/notifications', requireAuth, (req, res) => {
+  const mine = loadNotifications().filter(n => n.to === req.player);
+  res.json({
+    notifications: mine.slice().reverse(), // newest first
+    unread: mine.filter(n => !n.read).length,
+    me: req.player,
+  });
+});
+
+// Opening the bell list marks everything read.
+app.post('/api/notifications/read', requireAuth, (req, res) => {
+  const list = loadNotifications();
+  let changed = false;
+  for (const n of list) {
+    if (n.to === req.player && !n.read) { n.read = true; changed = true; }
+  }
+  if (changed) writeJson(NOTIFICATIONS_FILE, list);
+  res.json({ ok: true, unread: 0 });
+});
+
+// The VAPID public key is public by design — the browser needs it to
+// subscribe. 503 while the server has no keys yet: the board explains.
+app.get('/api/push/vapid-public-key', requireAuth, (req, res) => {
+  if (!PUSH_ENABLED) return res.status(503).json({ error: 'push is not switched on at the server yet' });
+  res.json({ publicKey: VAPID_PUBLIC_KEY });
+});
+
+// A subscription is stored under whoever is signed in — the request
+// never names a player, and a spoofed one is ignored.
+app.post('/api/push/subscribe', requireAuth, (req, res) => {
+  const sub = (req.body && (req.body.subscription || req.body)) || {};
+  const endpoint = sub.endpoint;
+  const keys = sub.keys || {};
+  if (typeof endpoint !== 'string' || !/^https?:\/\//i.test(endpoint) ||
+      typeof keys.p256dh !== 'string' || !keys.p256dh || typeof keys.auth !== 'string' || !keys.auth) {
+    return res.status(400).json({ error: 'a push subscription with endpoint + keys.p256dh + keys.auth is required' });
+  }
+  const list = loadPushSubs().filter(s => s.endpoint !== endpoint); // one row per device endpoint
+  list.push({ player: req.player, endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth }, created_at: new Date().toISOString() });
+  savePushSubs(list);
+  res.json({ ok: true });
+});
+
+app.post('/api/push/unsubscribe', requireAuth, (req, res) => {
+  const endpoint = req.body && req.body.endpoint;
+  if (typeof endpoint !== 'string' || !endpoint) return res.status(400).json({ error: 'endpoint is required' });
+  savePushSubs(loadPushSubs().filter(s => !(s.endpoint === endpoint && s.player === req.player)));
+  res.json({ ok: true });
 });
 
 // ---- proposals: the bot asks, both players decide, one tap releases --------
@@ -479,6 +635,7 @@ app.post('/api/proposals/:id/act', requireAuth, (req, res) => {
   const p = list.find(x => x.id === req.params.id);
   if (!p) return res.status(404).json({ error: 'no such proposal' });
   if (PROPOSAL_FINAL.includes(p.status)) return res.status(409).json({ error: `already ${p.status} — the decision is final` });
+  const hadMyYes = (p.approvals || []).includes(req.player);
   if (action === 'approve') {
     if (!p.approvals.includes(req.player)) p.approvals.push(req.player);
   } else if (action === 'deny') {
@@ -490,6 +647,17 @@ app.post('/api/proposals/:id/act', requireAuth, (req, res) => {
   }
   proposalStatus(p);
   writeJson(PROPOSALS_FILE, list);
+  // Tell the other player what just happened (a repeat YES from the
+  // same player changes nothing, so it says nothing).
+  if (action === 'approve' && !hadMyYes) {
+    notifyOther(req.player, p.book, p.status === 'ready'
+      ? `${req.player} tapped YES on ${playName(p)} · ${bookLabel(p.book)} — both yeses are in! It just needs the magic tap.`
+      : `${req.player} tapped YES on ${playName(p)} · ${bookLabel(p.book)} — still needs your yes`);
+  } else if (action === 'deny') {
+    notifyOther(req.player, p.book, `${req.player} said NO to ${playName(p)} · ${bookLabel(p.book)} — that play is dead`);
+  } else if (action === 'release') {
+    notifyOther(req.player, p.book, `${req.player} released ${playName(p)} · ${bookLabel(p.book)} — it's going in`);
+  }
   res.json({ ok: true, proposal: publicProposal(p), proposals: list.map(publicProposal) });
 });
 
@@ -528,6 +696,7 @@ app.post('/api/hunts', requireAuth, (req, res) => {
   };
   hunts.push(hunt);
   writeJson(HUNTS_FILE, hunts);
+  notifyOther(req.player, book, `${req.player} started a hunt: ${RISK_LABELS_SERVER[risk] || risk} · ${bookLabel(book)}`);
   res.json({ ok: true, hunt });
 });
 
@@ -561,6 +730,22 @@ app.post('/api/hunts/:id/result', (req, res) => {
   hunt.proposal_id = typeof proposal_id === 'string' && proposal_id ? proposal_id : null;
   hunt.resolved_at = new Date().toISOString();
   writeJson(HUNTS_FILE, hunts);
+  // The hunt's answer goes to the player who did NOT start it.
+  const audience = otherPlayer(hunt.requested_by);
+  if (audience) {
+    if (status === 'found') {
+      let name = 'a new play';
+      if (hunt.proposal_id) {
+        const prop = refreshProposals().find(x => x.id === hunt.proposal_id);
+        if (prop) name = playName(prop);
+      }
+      notify(audience, hunt.requested_by, hunt.book, `The hunt found one: ${name} · ${bookLabel(hunt.book)} — it's in your inbox`);
+    } else {
+      const noteText = (hunt.result_note || 'nothing passed the filters').trim();
+      const short = noteText.length > 140 ? noteText.slice(0, 137).trimEnd() + '…' : noteText;
+      notify(audience, hunt.requested_by, hunt.book, `The hunt stood down: ${short} · ${bookLabel(hunt.book)}`);
+    }
+  }
   res.json({ ok: true, hunt });
 });
 
@@ -582,6 +767,101 @@ app.post('/api/sync', (req, res) => {
   writeJson(gameFile(book), { game: state, trades, synced_at: new Date().toISOString() });
   const picks = settlePicks(book);
   res.json({ ok: true, book, positions: (state.positions || []).length, trades: trades.length, picks: picks.length });
+});
+
+// ---- PWA shell: manifest, service worker, icons -----------------------------
+// Apple only allows Web Push for a site added to the Home Screen, so the
+// app must be installable: manifest + service worker + icons. The icons
+// are generated in memory with stdlib zlib (green chart bars on near-
+// black, the app's branding) so no binary files ever enter the repo.
+const CRC_TABLE = (() => {
+  const table = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    table[n] = c;
+  }
+  return table;
+})();
+function crc32(buf) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(body), 0);
+  return Buffer.concat([len, body, crc]);
+}
+function makeIconPng(size) {
+  const rgba = Buffer.alloc(size * size * 4);
+  const setPx = (x, y, r, g, b) => {
+    if (x < 0 || y < 0 || x >= size || y >= size) return;
+    const i = (y * size + x) * 4;
+    rgba[i] = r; rgba[i + 1] = g; rgba[i + 2] = b; rgba[i + 3] = 255;
+  };
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) setPx(x, y, 17, 17, 17); // near-black
+  // Four green bars climbing left → right, like a chart going up.
+  const base = Math.round(size * 0.80);
+  const barW = Math.round(size * 0.13);
+  const gap = Math.round(size * 0.065);
+  const heights = [0.24, 0.40, 0.58, 0.78];
+  let x = Math.round(size * 0.13);
+  for (const hf of heights) {
+    const top = base - Math.round(size * hf);
+    for (let bx = x; bx < x + barW; bx++) for (let by = top; by < base; by++) setPx(bx, by, 22, 163, 74);
+    x += barW + gap;
+  }
+  const raw = Buffer.alloc((size * 4 + 1) * size);
+  for (let y = 0; y < size; y++) {
+    raw[y * (size * 4 + 1)] = 0; // filter: none
+    rgba.copy(raw, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8;  // bit depth
+  ihdr[9] = 6;  // color type RGBA
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+const iconCache = {};
+function iconPng(size) {
+  if (!iconCache[size]) iconCache[size] = makeIconPng(size);
+  return iconCache[size];
+}
+app.get('/icons/icon-192.png', (req, res) => res.type('png').send(iconPng(192)));
+app.get('/icons/icon-512.png', (req, res) => res.type('png').send(iconPng(512)));
+app.get('/icons/apple-touch-icon.png', (req, res) => res.type('png').send(iconPng(180)));
+app.get('/apple-touch-icon.png', (req, res) => res.type('png').send(iconPng(180)));
+
+const MANIFEST = {
+  name: 'The Investing Game',
+  short_name: 'Investing Game',
+  description: "Jordan & Jordan Moore's two-player investing game — Merlin's bot plays, both players approve every play.",
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  background_color: '#ffffff',
+  theme_color: '#ffffff',
+  icons: [
+    { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+  ],
+};
+app.get('/manifest.webmanifest', (req, res) => {
+  res.set('Content-Type', 'application/manifest+json').send(JSON.stringify(MANIFEST, null, 2));
+});
+app.get('/sw.js', (req, res) => {
+  res.set('Content-Type', 'application/javascript').set('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'public', 'sw.js'));
 });
 
 app.listen(PORT, () => {

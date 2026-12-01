@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Investing Game">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <script data-theme-init>
 /* Appearance: Light / Dark / Auto — like the iPhone setting. Runs before
    first paint so the page never flashes the wrong theme. The choice is
@@ -191,6 +198,23 @@
                 background:var(--card); color:var(--ink); cursor:pointer; }
   .pwform { background:var(--card); border:2px solid var(--border); border-radius:12px; padding:14px; margin-bottom:16px; display:none; }
   .pwform.open { display:block; }
+  .bellwrap { position:relative; display:inline-block; }
+  .badge { position:absolute; top:-8px; right:-8px; background:var(--red); color:#fff; font-size:11.5px; font-weight:800;
+           min-width:21px; height:21px; border-radius:99px; display:none; align-items:center; justify-content:center; padding:0 5px; }
+  .badge.show { display:inline-flex; }
+  .notifpanel { background:var(--card); border:2px solid var(--border); border-radius:12px; padding:14px; margin-bottom:16px; display:none; }
+  .notifpanel.open { display:block; }
+  .notifpanel .nhead { font-weight:800; margin-bottom:10px; font-size:16px; }
+  .notif { border:1.5px solid var(--border); border-radius:10px; padding:11px 13px; margin-bottom:8px; font-size:14.5px; line-height:1.5; }
+  .notif .ndot { color:var(--green); font-weight:800; }
+  .notif .ntag { margin-left:6px; }
+  .notif .ntime { color:var(--dim); font-size:12.5px; margin-top:4px; }
+  .pushnote { font-size:14px; color:var(--dim); margin:-6px 0 14px; line-height:1.5; }
+  details.helpcard { background:var(--card); border:2px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:16px; font-size:15px; line-height:1.6; }
+  details.helpcard summary { font-weight:800; cursor:pointer; }
+  details.helpcard p { margin:8px 0 4px; }
+  details.helpcard ol { margin:6px 0; padding-left:22px; }
+  details.helpcard li { margin:5px 0; }
   .pwform label { display:block; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.07em; margin:8px 0 4px; }
   .pwform input[type=password] { width:100%; padding:12px; font-size:16px; border-radius:9px; border:2px solid var(--border);
                                  background:var(--card); color:var(--ink); }
@@ -215,10 +239,28 @@
   <div class="account">
     <span>🎮 Signed in as <b id="me">—</b></span>
     <span class="acts">
+      <span class="bellwrap"><button class="mini" id="bellbtn" onclick="toggleNotifs()" aria-label="Notifications">🔔<span class="badge" id="bellbadge">0</span></button></span>
+      <button class="mini" id="pushbtn" onclick="turnOnPush()" style="display:none">Turn on notifications</button>
       <button class="mini" onclick="togglePw()">Change my password</button>
       <button class="mini" onclick="signOut()">Sign out</button>
     </span>
   </div>
+  <div class="pushnote" id="pushnote" style="display:none"></div>
+  <div class="notifpanel" id="notifpanel">
+    <div class="nhead">🔔 Notifications</div>
+    <div id="notiflist"></div>
+  </div>
+  <details class="helpcard">
+    <summary>📱 Want these as real phone notifications?</summary>
+    <p>On an iPhone, a page like this can only buzz your phone after you add it to your Home Screen. It takes a minute:</p>
+    <ol>
+      <li>Open this page in <b>Safari</b></li>
+      <li>Tap <b>Share</b>, then <b>“Add to Home Screen”</b></li>
+      <li>Open the app from its new icon</li>
+      <li>Tap <b>“Turn on notifications”</b> and choose <b>Allow</b></li>
+    </ol>
+    <p>That's it — new plays and taps will buzz your phone like a text.</p>
+  </details>
   <div class="appearance">
     <div class="seg" role="group" aria-label="Appearance">
       <button type="button" data-appearance="light">Light</button>
@@ -681,7 +723,12 @@ const ALPACA_URLS = { paper: 'https://app.alpaca.markets', live: 'https://app.al
 // Which book this browser is looking at. View preference only — it
 // lives in localStorage; all game data stays on the server.
 let book = 'paper';
-try { if (localStorage.getItem('ig_book') === 'live') book = 'live'; } catch (e) { /* private mode */ }
+try {
+  // A phone-notification tap lands here with ?book=… — open that book.
+  const q = new URLSearchParams(location.search).get('book');
+  if (q === 'live' || q === 'paper') { book = q; localStorage.setItem('ig_book', book); }
+  else if (localStorage.getItem('ig_book') === 'live') book = 'live';
+} catch (e) { /* private mode */ }
 function applyBookChrome() {
   const banner = document.getElementById('bookbanner');
   if (book === 'live') {
@@ -727,6 +774,7 @@ async function load() {
     if (pd.me) lastMe = pd.me;
     if (Array.isArray(pd.players) && pd.players.length) lastPlayers = pd.players;
   }
+  await loadNotifs(); // the bell's badge rides along on every refresh
   drawAll();
 }
 
@@ -735,6 +783,7 @@ function drawAll() {
   const d = lastData;
   document.getElementById('me').textContent = d.me || '—';
   applyBookChrome();
+  drawNotifs();
   drawProposals();
   renderHunts(d.hunts || []);
   drawBoard();
@@ -905,7 +954,138 @@ async function signOut() {
   location.href = '/login';
 }
 
+// ---- notifications: the bell ------------------------------------------------
+// One bell for both books; every entry is labeled with its book. Opening
+// the list marks everything read and the badge clears.
+let lastNotifs = [];
+let lastUnread = 0;
+let notifOpen = false;
+function fmtNotifTime(iso) {
+  try {
+    return new Date(iso).toLocaleString('en-US', {
+      timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    }) + ' CT';
+  } catch (e) { return ''; }
+}
+function drawNotifs() {
+  const badge = document.getElementById('bellbadge');
+  if (badge) {
+    badge.textContent = lastUnread;
+    badge.className = 'badge' + (lastUnread > 0 ? ' show' : '');
+  }
+  if (!notifOpen) return;
+  const list = document.getElementById('notiflist');
+  if (!list) return;
+  if (!lastNotifs.length) {
+    list.innerHTML = '<p class="facts" style="margin:4px 0">Nothing yet — when the other player taps something, it lands here.</p>';
+    return;
+  }
+  list.innerHTML = '';
+  for (const n of lastNotifs) {
+    const div = document.createElement('div');
+    div.className = 'notif';
+    const chip = n.book === 'live'
+      ? '<span class="tag bl ntag">🔴 LIVE</span>'
+      : '<span class="tag bp ntag">📄 PAPER</span>';
+    div.innerHTML = `${n.read ? '' : '<span class="ndot">● </span>'}${n.text}${chip}<div class="ntime">${fmtNotifTime(n.created_at)}</div>`;
+    list.appendChild(div);
+  }
+}
+async function loadNotifs() {
+  try {
+    const r = await fetch('/api/notifications');
+    if (!r.ok) return;
+    const d = await r.json();
+    lastNotifs = d.notifications || [];
+    lastUnread = d.unread || 0;
+    drawNotifs();
+  } catch (e) { /* the bell just keeps its last state */ }
+}
+async function toggleNotifs() {
+  const panel = document.getElementById('notifpanel');
+  notifOpen = !notifOpen;
+  panel.className = 'notifpanel' + (notifOpen ? ' open' : '');
+  if (!notifOpen) return;
+  drawNotifs();
+  // Opening the list marks everything read — the badge clears.
+  try {
+    const r = await fetch('/api/notifications/read', { method: 'POST' });
+    if (r.ok) {
+      lastUnread = 0;
+      lastNotifs = lastNotifs.map(n => ({ ...n, read: true }));
+      drawNotifs();
+    }
+  } catch (e) { /* the badge catches up on the next refresh */ }
+}
+
+// ---- real phone notifications (Web Push) ------------------------------------
+// iOS only allows this for a page added to the Home Screen (the help
+// card above walks through it). Subscribing must start from a tap, so
+// everything happens in turnOnPush(); pushSetup() only paints the
+// button/note state.
+let swReg = null;
+function urlB64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const arr = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+  return arr;
+}
+async function pushSetup() {
+  const btn = document.getElementById('pushbtn');
+  const note = document.getElementById('pushnote');
+  if (!btn) return;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    return; // this browser can't do web push — the help card explains the iPhone path
+  }
+  try { swReg = await navigator.serviceWorker.register('/sw.js'); } catch (e) { return; }
+  if (Notification.permission === 'denied') {
+    btn.style.display = 'none';
+    if (note) {
+      note.style.display = 'block';
+      note.textContent = 'Notifications are off for this app — iPhone Settings → Notifications → Investing Game → Allow';
+    }
+    return;
+  }
+  try {
+    const sub = await swReg.pushManager.getSubscription();
+    if (sub) { btn.style.display = 'none'; return; } // already on, on this device
+  } catch (e) { /* offer the button */ }
+  btn.style.display = '';
+}
+async function turnOnPush() {
+  try {
+    if (!swReg) swReg = await navigator.serviceWorker.register('/sw.js');
+    const perm = await Notification.requestPermission();
+    if (perm === 'denied') {
+      pushSetup();
+      toast('Notifications are off — iPhone Settings → Notifications → Investing Game → Allow');
+      return;
+    }
+    if (perm !== 'granted') { toast('No answer yet — tap again and choose Allow.'); return; }
+    const kr = await fetch('/api/push/vapid-public-key');
+    if (!kr.ok) { toast('⚠️ Phone notifications aren\'t switched on at the server yet — the bell in the app still works.'); return; }
+    const keyData = await kr.json();
+    const sub = await swReg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlB64ToUint8Array(keyData.publicKey),
+    });
+    const r = await fetch('/api/push/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subscription: sub.toJSON() }),
+    });
+    if (!r.ok) throw new Error('the app couldn\'t save the subscription');
+    document.getElementById('pushbtn').style.display = 'none';
+    toast('🔔 Notifications on — new plays and taps will buzz this phone.');
+  } catch (e) {
+    toast('⚠️ Couldn\'t turn notifications on here' + (e && e.message ? ' — ' + e.message : '') + '.');
+  }
+}
+
 load();
+pushSetup();
 setInterval(() => { if (!inflight) load(); }, 30000);
 </script>
 </body>

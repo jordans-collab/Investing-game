@@ -294,6 +294,110 @@ Endpoints:
   Body `{ status: "found" | "nothing", note, proposal_id? }`; closes
   the hunt with the bot's note (and the proposal it filed, when found).
 
+## Player notifications — the bell
+
+When one player acts, the **other** player hears about it (never the
+actor — no notifying yourself). A bell in the board header shows an
+unread-count badge; tapping it opens the list (newest first) and marks
+everything read, clearing the badge. One bell covers both books; every
+entry is labeled **📄 PAPER** (green) or **🔴 LIVE** (red) and stamped
+in America/Chicago time. The board's 30-second refresh also refreshes
+the badge.
+
+What earns a notification:
+
+- **YES** on a play idea — *“Jordan tapped YES on PLTR $220 call ·
+  PAPER — still needs your yes”* (if it was the second yes: *“both
+  yeses are in! It just needs the magic tap.”*)
+- **NO** — *“… said NO to … — that play is dead”*
+- **Release** (the magic tap) — *“… released … — it's going in”*
+- **A pick** (new call or a changed mind; re-tapping the same call is
+  silent) — *“Jordan called UP · makes money on PLTR $220 call · PAPER”*
+- **A hunt starts** — *“Jordan Moore started a hunt: Swing for the
+  fences · LIVE”*
+- **A hunt comes home** — goes to the player who did *not* start it:
+  *“The hunt found one: NVDA $160 call · PAPER — it's in your inbox”*
+  or *“The hunt stood down: <the brain's note, trimmed> · LIVE”*
+
+Notifications are a **side effect only**: they are created after the
+action's own write, inside a fail-soft wrapper, so a notification
+problem can never block or break a vote, pick, release, or hunt.
+Decided-final `409`s create nothing. Entries live in
+`DATA_DIR/notifications.json` as `{ id, to, from, book, text,
+created_at, read }`, capped at the newest **100 per player**.
+
+Endpoints (session required, always your own):
+
+- `GET /api/notifications` — `{ notifications (newest first), unread, me }`
+- `POST /api/notifications/read` — marks all of yours read.
+
+## Real phone notifications — Web Push & the iPhone path
+
+The same words that land in the bell also go out as **real phone
+notifications** (Web Push) to the other player's subscribed devices.
+
+**The iOS rule that shapes everything:** Apple only allows Web Push
+for a site **added to the Home Screen** (iOS 16.4+). So the app is an
+installable PWA:
+
+- `GET /manifest.webmanifest` — name “The Investing Game”, standalone
+  display, white theme/background (the light theme), 192/512 icons.
+- `GET /sw.js` — a **push-only** service worker (root scope). It has a
+  pass-through fetch handler for installability and deliberately
+  **caches nothing**: a stale board would be a trust failure.
+  `push` → `showNotification` (title “The Investing Game”, body = the
+  bell text, book in `data`); `notificationclick` → focuses/opens the
+  app at `/?book=<book>` (the board honors that param).
+- Icons (`/icons/icon-192.png`, `/icons/icon-512.png`,
+  `/icons/apple-touch-icon.png`) are **generated in memory by the
+  server** (stdlib zlib PNG encoder — green chart bars on near-black),
+  so no binary files ever enter the repo.
+- Both pages carry the manifest link + `apple-mobile-web-app-*` tags.
+
+**The beginner path** (also on the board's help card, word for word):
+*On iPhone: 1) Open this page in Safari 2) Tap Share, then “Add to
+Home Screen” 3) Open the app from its new icon 4) Tap “Turn on
+notifications” and choose Allow. That's it — new plays and taps will
+buzz your phone like a text.*
+
+The **“Turn on notifications”** button sits in the board header by the
+bell. The whole subscribe flow runs from that tap (iOS demands a user
+gesture): register the service worker → `Notification.requestPermission`
+→ `pushManager.subscribe` with the server's VAPID public key → `POST
+/api/push/subscribe`. The button hides once this device is subscribed;
+if permission was denied it becomes the note *“Notifications are off
+for this app — iPhone Settings → Notifications → Investing Game →
+Allow”*.
+
+**Server side:**
+
+- The `web-push` package does the VAPID JWT + RFC 8291 payload
+  encryption (no hand-rolled crypto).
+- **VAPID keys live only in Railway env vars — never in the repo:**
+  `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
+  (a `mailto:` contact). Generate a pair once with
+  `node -e "console.log(require('web-push').generateVAPIDKeys())"`.
+  Without the vars, push is simply off: the bell keeps working and
+  `GET /api/push/vapid-public-key` answers `503` so the board can
+  explain instead of failing.
+- Subscriptions live in `DATA_DIR/push-subscriptions.json` as
+  `{ player, endpoint, keys: { p256dh, auth }, created_at }` — a player
+  can have several devices; a subscription is always stored under the
+  **signed-in** player (a `player` field in the request is ignored).
+- `POST /api/push/subscribe` / `POST /api/push/unsubscribe` — session
+  required, own devices only.
+- Delivery is fire-and-forget from inside notification creation; a
+  push failure never blocks the action behind it. Push services that
+  answer **404/410** mark a dead subscription, which is deleted on the
+  spot.
+
+**Proof (test batteries, `/tmp/ig/`):** the API battery points a test
+subscription at a local HTTPS stub push service and asserts a POST
+arrives with an `aes128gcm`-encrypted body and a `vapid` Authorization
+header; a stub that answers 410 sees exactly one attempt before the
+subscription cleans itself up; a spoofed `player` field in the
+subscribe body still lands under the signer-in only.
+
 ## The road to live
 
 1. **Deploy (Jordan's clicks — the repo carries `railway.json` with the
