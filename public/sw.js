@@ -5,8 +5,21 @@
  * handler is a plain pass-through (it exists so the app counts as
  * installable and can receive pushes).
  */
+const SW_VERSION = '2026-12-01-makeover-2';
 self.addEventListener('install', () => { self.skipWaiting(); });
-self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    await self.clients.claim();
+    // A new service worker means a new deploy: reload any open window so
+    // an installed home-screen app never sits on a stale shell.
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of wins) {
+      if (new URL(w.url).origin === self.location.origin && 'navigate' in w) {
+        try { await w.navigate(w.url); } catch (e) { /* already fresh is fine */ }
+      }
+    }
+  })());
+});
 self.addEventListener('fetch', () => { /* pass-through — the network answers */ });
 
 self.addEventListener('push', (event) => {

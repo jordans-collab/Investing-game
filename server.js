@@ -339,11 +339,18 @@ function scoreboard(picks) {
 }
 
 // ---- pages ------------------------------------------------------------------
+// The HTML shell must NEVER come from a phone's cache: sendFile's default
+// (public, max-age=0 + ETag) let iOS home-screen apps keep showing a
+// pre-makeover board after a deploy (Dec 1). no-store forces a fresh
+// shell on every open.
+const NO_STORE = 'no-cache, no-store, must-revalidate';
 app.get('/login', (req, res) => {
   if (sessionPlayer(req)) return res.redirect('/');
+  res.set('Cache-Control', NO_STORE);
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 app.get('/', requireAuth, (req, res) => {
+  res.set('Cache-Control', NO_STORE);
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
