@@ -19,7 +19,7 @@ self.addEventListener('push', (event) => {
     badge: '/icons/icon-192.png',
     data: { book: data.book || 'paper' },
   };
-  event.waitUntil(self.registration.showNotification(data.title || 'The Investing Game', options));
+  event.waitUntil(self.registration.showNotification(data.title || 'Our Investing', options));
 });
 
 self.addEventListener('notificationclick', (event) => {

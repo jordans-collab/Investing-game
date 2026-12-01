@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Investing Game">
+<meta name="apple-mobile-web-app-title" content="Our Investing">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <script data-theme-init>
@@ -47,7 +47,7 @@
   document.addEventListener('DOMContentLoaded', paintControl);
 })();
 </script>
-<title>The $30,000 → $300,000 Challenge</title>
+<title>Our Investing</title>
 <style>
   :root { --green:#16a34a; --green-dark:#15803d; --green-bg:#eefaf1; --ink:#111111; --dim:#5a5a5a;
           --red:#dc2626; --red-bg:#fdeeee; --hair:#d9d9d9;
@@ -94,21 +94,10 @@
   .stat { background:var(--card); border:2px solid var(--border); border-radius:12px; padding:14px 10px; text-align:center; }
   .stat .n { font-size:30px; font-weight:800; color:var(--ink); white-space:nowrap; }
   .stat .l { font-size:11.5px; color:var(--dim); text-transform:uppercase; letter-spacing:.07em; margin-top:4px; }
-  .bar { height:16px; background:var(--track); border-radius:99px; overflow:hidden; margin:16px 0 4px; border:1.5px solid var(--border); }
-  .bar > div { height:100%; background:var(--green); width:0%; transition:width .6s; }
-  .barlab { display:flex; justify-content:space-between; font-size:12.5px; color:var(--dim); }
   h2 { font-size:21px; margin:34px 0 12px; color:var(--ink); letter-spacing:0; }
-  .ladder { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-  .rung { background:var(--card); border:2px solid var(--border); border-radius:12px; padding:12px 6px; text-align:center; }
-  .rung .rn { font-size:18px; font-weight:800; }
-  .rung .rl { font-size:11.5px; color:var(--dim); text-transform:uppercase; }
-  .rung.on { border-color:var(--green); background:var(--green-bg); }
-  .rung.on .rn { color:var(--green-dark); }
-  .rung.done { opacity:.55; }
   .pos { background:var(--card); border:2px solid var(--border); border-radius:14px; padding:16px; margin-bottom:14px; }
   .pos h3 { margin:0 0 4px; font-size:22px; }
   .tag { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.05em; padding:3px 8px; border-radius:99px; vertical-align:middle; margin-left:8px; }
-  .tag.ladder { background:var(--green); color:#fff; }
   .tag.warm { background:var(--card); color:var(--green-dark); border:1.5px solid var(--green); }
   .facts { color:var(--dim); font-size:15px; line-height:1.55; }
   .facts b { color:var(--ink); }
@@ -124,6 +113,9 @@
   .prop.live { border-color:var(--red); }
   .prop h3 { margin:0 0 4px; font-size:21px; }
   .tag.bp { background:var(--green); color:#fff; }
+  .tag.rfire { background:var(--red); color:#fff; }
+  .tag.rmid { background:var(--card); color:var(--ink); border:1.5px solid var(--border); }
+  .tag.rsteady { background:var(--card); color:var(--green-dark); border:1.5px solid var(--green); }
   .tag.bl { background:var(--red); color:#fff; }
   .stockhead { margin-top:10px; border-top:1.5px solid var(--hair); padding-top:12px; }
   .stockhead .sname { font-size:23px; font-weight:800; line-height:1.2; }
@@ -141,18 +133,9 @@
   .exits { background:var(--soft); border:1.5px dashed var(--border); border-radius:10px; padding:12px 14px; margin-top:12px; font-size:15px; line-height:1.55; }
   .breakdown { background:var(--green-bg); border:2px solid var(--green); border-radius:10px; padding:12px 14px; margin-top:12px; }
   .prop.live .breakdown { background:var(--red-bg); border-color:var(--red); }
-  .breakdown .bt { font-size:11.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--green-dark); margin-bottom:6px; }
-  .prop.live .breakdown .bt { color:var(--red); }
   .breakdown p { font-size:15px; line-height:1.55; margin:5px 0; }
   .breakdown .bwhat { font-size:16px; font-weight:700; }
   .breakdown .btake { color:var(--dim); }
-  .ways { background:var(--card); border:2px solid var(--border); border-radius:14px; padding:6px 18px 12px; }
-  .ways summary { font-size:17px; font-weight:800; cursor:pointer; padding:12px 0 6px; }
-  .ways .wsub { color:var(--dim); font-size:14.5px; margin:0 0 6px; line-height:1.5; }
-  .way { border-top:1.5px solid var(--hair); padding:12px 0 6px; }
-  .way .wt2 { font-size:16.5px; font-weight:800; margin-bottom:4px; }
-  .way p { font-size:15px; line-height:1.55; margin:4px 0; }
-  .way .btake { color:var(--dim); }
   .decisions { font-size:15px; margin-top:12px; line-height:1.6; }
   .count { color:var(--green-dark); font-weight:700; }
   .prop .outcome { font-weight:800; margin-top:12px; font-size:15.5px; }
@@ -243,15 +226,15 @@
 </head>
 <body>
 <div class="wrap">
-  <div id="bookbanner" class="paper">📄 PAPER GAME — PRACTICE MONEY, REAL PRICES
+  <div id="bookbanner" class="paper">📄 PRACTICE MONEY, REAL PRICES
     <small>Practice money, real prices — nothing here can hurt us. This is where Merlin rehearses.</small>
   </div>
 
-  <h1 id="title">The $30,000 → <span class="gold">$300,000</span> Challenge</h1>
-  <p class="sub">Merlin's bot plays the market. Jordan &amp; Jordan call the plays. One month, four steps, no adding money.</p>
+  <h1 id="title">Our Investing</h1>
+  <p class="sub">Merlin finds the plays. Nothing runs unless you both say yes.</p>
 
   <div class="account">
-    <span>🎮 Signed in as <b id="me">—</b></span>
+    <span>Signed in as <b id="me">—</b></span>
     <span class="acts">
       <span class="bellwrap"><button class="mini" id="bellbtn" onclick="toggleNotifs()" aria-label="Notifications">🔔<span class="badge" id="bellbadge">0</span></button></span>
       <button class="mini" id="pushbtn" onclick="turnOnPush()" style="display:none">Turn on notifications</button>
@@ -302,18 +285,13 @@
     <div class="msg" id="pwmsg"></div>
   </div>
 
+  <h2>💰 What we have</h2>
   <div class="score">
-    <div class="stat"><div class="n" id="cash">—</div><div class="l">Cash on hand</div></div>
+    <div class="stat"><div class="n" id="cash">—</div><div class="l">Cash to invest</div></div>
     <div class="stat"><div class="n" id="inplay">—</div><div class="l">In open plays</div></div>
-    <div class="stat"><div class="n" id="stack">—</div><div class="l">Total stack</div></div>
+    <div class="stat"><div class="n" id="stack">—</div><div class="l">Total</div></div>
   </div>
-  <div class="bar"><div id="barfill"></div></div>
-  <div class="barlab"><span id="barstart">Start $30,000</span><span id="barpct">—</span><span id="bargoal">Goal $300,000</span></div>
-
-  <h2>🪜 The Steps</h2>
-  <p class="facts" style="margin-bottom:10px">Merlin climbs one step at a time — <b>each step bets bigger than the last.</b> The step we're on is lit up green.</p>
-  <div class="ladder" id="ladder"></div>
-  <p class="facts" id="strikes" style="margin-top:8px"></p>
+  <p class="facts" id="goalline" style="margin-top:8px"></p>
 
   <h2>⚔️ The Picks Scoreboard</h2>
   <div class="versus" id="versus"></div>
@@ -329,58 +307,10 @@
     <p class="honest">The honest part: none of this promises a win. It promises the loss is planned, small, and written down — never a surprise.</p>
   </div>
 
-  <h2>🎛️ Ways We Play</h2>
-  <details class="ways">
-    <summary>Every way Merlin can play — broken down the same way</summary>
-    <p class="wsub">Same shape as the breakdown on every play card: what it is, when it sells if it rises, when it sells if it drops, and one honest line. Tap any play idea's breakdown to see these rules with that play's own dollars filled in.</p>
-    <div class="way">
-      <div class="wt2">⚡ Day plays — in and out today</div>
-      <p>📉 <b>If it drops:</b> down 20% → sold, all of it.</p>
-      <p>📈 <b>If it rises:</b> up 30% → sold, all of it — profit banked.</p>
-      <p>⏰ <b>Sold by:</b> 3:45 PM today, no matter what. It never sleeps over. (A day play on crypto gets 24 hours — crypto has no closing bell.)</p>
-      <p class="btake">🧠 <b>Honest take:</b> won or lost by today's close.</p>
-    </div>
-    <div class="way">
-      <div class="wt2">🏃 Scalp plays — the fastest way we play</div>
-      <p>📉 <b>If it drops:</b> down 8% → sold, all of it.</p>
-      <p>📈 <b>If it rises:</b> up 12% → sold, all of it.</p>
-      <p>⏰ <b>Sold by:</b> 90 minutes after it starts, no matter what — and flat by 3:45 PM for stocks.</p>
-      <p class="btake">🧠 <b>Honest take:</b> small wins, small losses, decided fast. One catch: on our live account, day and scalp plays count toward the day-trade rule — only 3 in any 5 business days, and Merlin counts them and won't start a 4th. Crypto has no such limit.</p>
-    </div>
-    <div class="way">
-      <div class="wt2">🌙 Swing plays — days to a few weeks</div>
-      <p>📉 <b>If it drops:</b> down 50% → sold, all of it.</p>
-      <p>📈 <b>If it rises:</b> doubles (+100%) → sell half and bank the profit; the rest rides free.</p>
-      <p>⏰ <b>Sold by:</b> an option play closes when 2 days or less are left before its end date, no matter what.</p>
-      <p class="btake">🧠 <b>Honest take:</b> time is on this one's side — but the whole cost is still the most we can lose.</p>
-    </div>
-    <div class="way">
-      <div class="wt2">🪜 Spreads — two bets paired together</div>
-      <p>What it is: buy one bet, sell a higher one. The pair costs less than the single bet, and the most it can make is fixed up front.</p>
-      <p>📉 <b>If it drops:</b> down 50% of what the pair cost → sold.</p>
-      <p>📈 <b>If it rises:</b> doubles → sold (swing rules, like above).</p>
-      <p class="btake">🧠 <b>Honest take:</b> steadier, but the win is capped too. And a fit note: on an expensive stock a spread can cost more than our whole live step — one on PLTR priced at about $438 against our $100. So spreads are a paper-game tool for now; they come to the live game as the account grows.</p>
-    </div>
-    <div class="way">
-      <div class="wt2">₿ Crypto — Bitcoin &amp; Ethereum</div>
-      <p>What it is: the same day and scalp rules, on coins that trade 24/7 — nights and weekends too.</p>
-      <p>📉 <b>If it drops:</b> day rules cut at −20%, scalp rules at −8%.</p>
-      <p>📈 <b>If it rises:</b> day rules take it at +30%, scalp rules at +12%.</p>
-      <p>⏰ <b>Sold by:</b> a day play closes within 24 hours; a scalp within 90 minutes.</p>
-      <p class="btake">🧠 <b>Honest take:</b> no day-trade limit on crypto — but it swings hard in both directions, day and night.</p>
-    </div>
-    <div class="way">
-      <div class="wt2">📉 Puts — a bet that a stock falls</div>
-      <p>What it is: everything above, pointed the other way — the play makes money when the stock goes down instead of up.</p>
-      <p>🛑 <b>Most we can lose:</b> what it cost — the same cap as every play. A put can never lose more than it cost.</p>
-      <p class="btake">🧠 <b>Honest take:</b> beaten-down names bounce hard, and hot names can stay hot — a falling bet can get run over.</p>
-    </div>
-  </details>
-
   <h2>🔍 Find a Play</h2>
   <div id="huntpanel"></div>
 
-  <h2>📥 Play Ideas Waiting for Your OK</h2>
+  <h2>💼 Ways to invest</h2>
   <div id="propmarker"></div>
   <div id="proposals"></div>
 
@@ -396,7 +326,7 @@
     <p>✅ A play <b>doubles</b> → Merlin sells half and banks the profit. The rest rides free.</p>
     <p>🛑 A play drops <b>50%</b> → Merlin sells everything. Small loss, no hoping.</p>
     <p>⏰ <b>2 days before the play's end date</b> → Merlin closes it no matter what. Options are worthless after that date.</p>
-    <p>⚾ A losing play on Step 1 = <b>one strike</b>. Two strikes in a row and the challenge is over — whatever cash is left is the final score.</p>
+    <p>⚾ <b>Two losing plays in a row</b> at the smallest size and Merlin stops for good — whatever cash is left is the final score.</p>
     <p>🚫 Bought options only. A play can never lose more than it cost. No borrowing, no adding money.</p>
   </div>
 
@@ -404,7 +334,7 @@
   <div class="howto">
     <p><b>A "call" is a bet the stock goes UP.</b> The <b>strike</b> is the price it needs to climb past. The <b>end date</b> (expiry) is the deadline — after that date the bet is worthless.</p>
     <p><b>Cost math:</b> option price × 100 × number of contracts. A $5.65 option × 100 × 21 contracts = $11,865 riding on the play.</p>
-    <p><b>Step plays</b> count — they climb the steps toward the goal. <b>Warm-up plays</b> are practice swings: real rules, but they don't move the steps or the strikes.</p>
+    <p><b>Most plays count</b> toward the goal. <b>Warm-up plays</b> are practice swings: real rules, but they don't count.</p>
     <p><b>Your picks:</b> on every open play, each of you calls UP (the play makes money) or DOWN (the play loses money). When the play closes, the scoreboard settles it — get it right, take the point. Bragging rights only — no money rides on picks.</p>
   </div>
 
@@ -448,7 +378,7 @@ function guardText(p) {
     g = 'Merlin sells half at +100% and everything at −50%.';
   }
   if (p.half_taken) g += ' Half is already banked — the rest rides under the same rules.';
-  if (p.warmup) g += ' Warm-up play: the same rules, but it can\'t move the steps or the strikes.';
+  if (p.warmup) g += ' Warm-up play: the same rules, but it doesn\'t count toward the goal.';
   return g;
 }
 function countdown(iso) {
@@ -570,6 +500,17 @@ function statsGrid(p) {
 // older plays without them get no block at all — the card keeps its
 // plain form. Works for a proposal (est_cost / max_loss) and for an open
 // position (cost) alike.
+// A simple tag from the hunt's risk level, when the play came from one:
+// fences = Aggressive, balanced = Middle, steady = Steady. The flavor
+// rides in the proposal's risk field, its origin line, or its reason
+// ("Risk: Fences" — the bot writes it there). No flavor, no tag.
+function riskTag(p) {
+  const hay = `${p.risk || ''} ${p.origin || ''} ${p.reason || ''}`.toLowerCase();
+  if (hay.includes('fences')) return '<span class="tag rfire">🔥 Aggressive</span>';
+  if (hay.includes('balanced')) return '<span class="tag rmid">⚖️ Middle</span>';
+  if (hay.includes('steady')) return '<span class="tag rsteady">🛟 Steady</span>';
+  return '';
+}
 function breakdownBlock(x) {
   const has = x.what_it_is || x.sell_if_drops || x.sell_if_rises || x.sell_by || x.honest_take;
   if (!has) return '';
@@ -578,13 +519,16 @@ function breakdownBlock(x) {
     : (typeof x.cost === 'number' ? x.cost : null));
   const lose = typeof x.max_loss_dollars === 'number' ? x.max_loss_dollars
     : (typeof x.max_loss === 'number' ? x.max_loss : cost);
-  let html = '<div class="breakdown"><div class="bt">📋 The breakdown</div>';
+  let html = '<div class="breakdown">';
   if (x.what_it_is) html += `<p class="bwhat">${x.what_it_is}</p>`;
-  if (cost !== null) html += `<p>💵 <b>Costs:</b> ${money2(cost)}</p>`;
-  if (lose !== null) html += `<p>🛑 <b>Most we can lose:</b> ${money2(lose)} — set before the play starts, and it can never grow.</p>`;
-  if (x.sell_if_drops) html += `<p>📉 <b>If it drops:</b> ${x.sell_if_drops}</p>`;
-  if (x.sell_if_rises) html += `<p>📈 <b>If it rises:</b> ${x.sell_if_rises}</p>`;
-  if (x.sell_by) html += `<p>⏰ <b>Sold by:</b> ${x.sell_by}</p>`;
+  if (cost !== null) html += `<p>🎯 <b>The buy:</b> ≈${money2(cost)}</p>`;
+  if (lose !== null) html += `<p>🛑 <b>Most we can lose:</b> ${money2(lose)}</p>`;
+  if (x.sell_if_drops || x.sell_if_rises || x.sell_by) {
+    html += '<p><b>The sale:</b></p>';
+    if (x.sell_if_drops) html += `<p>📉 <b>If it drops:</b> ${x.sell_if_drops}</p>`;
+    if (x.sell_if_rises) html += `<p>📈 <b>If it rises:</b> ${x.sell_if_rises}</p>`;
+    if (x.sell_by) html += `<p>⏰ <b>Sold by:</b> ${x.sell_by}</p>`;
+  }
   if (x.honest_take) html += `<p class="btake">🧠 <b>Honest take:</b> ${x.honest_take}</p>`;
   html += '</div>';
   return html;
@@ -631,9 +575,8 @@ function propCard(p, me, players, game) {
     : '<span class="tag bp">📄 PAPER</span>';
   const bits = [p.instrument || ''];
   bits.push(p.gear === 'scalp' ? 'Scalp play' : (p.mode === 'day' ? 'Day play' : 'Swing play'));
-  if (p.rung !== null && p.rung !== undefined) bits.push('Step ' + (p.rung + 1) + ' of 4');
   const oAct = optimisticActs[p.id];
-  let html = `<h3>${p.title || 'Play idea'} ${badge}</h3>
+  let html = `<h3>${p.title || 'Play idea'} ${badge} ${riskTag(p)}</h3>
     <div class="facts">${bits.filter(Boolean).join(' · ')}</div>
     ${stockHeader(p)}
     ${statsGrid(p)}
@@ -661,7 +604,7 @@ function propCard(p, me, players, game) {
       if (name === me) {
         const mine = (p.approvals || []).includes(name);
         const dis = oAct ? 'disabled' : '';
-        const yesLabel = oAct && oAct.action === 'approve' ? '⏳ Sending…' : 'YES — run this play';
+        const yesLabel = oAct && oAct.action === 'approve' ? '⏳ Sending…' : 'Try it';
         const noLabel = oAct && oAct.action === 'deny' ? '⏳ Sending…' : 'NO — kill it';
         html += `<div class="picker"><div class="who">${who}</div><div class="btns">
           <button class="pick ok ${mine ? 'sel' : ''} ${oAct && oAct.action === 'approve' ? 'pending' : ''}" ${dis} onclick="act(this,'${p.id}','approve')">${yesLabel}</button>
@@ -830,7 +773,7 @@ function applyBookChrome() {
     banner.innerHTML = '🔴 LIVE — REAL MONEY<small>Our real $100. Every play here needs both of you to say yes first.</small>';
   } else {
     banner.className = 'paper';
-    banner.innerHTML = '📄 PAPER GAME — PRACTICE MONEY, REAL PRICES<small>Practice money, real prices — nothing here can hurt us. This is where Merlin rehearses.</small>';
+    banner.innerHTML = '📄 PRACTICE MONEY, REAL PRICES<small>Practice money, real prices — nothing here can hurt us. This is where Merlin rehearses.</small>';
   }
   const bp = document.getElementById('btn-paper');
   const bl = document.getElementById('btn-live');
@@ -892,25 +835,9 @@ function drawBoard() {
   document.getElementById('cash').textContent = money(g.cash);
   document.getElementById('inplay').textContent = money(inPlay);
   document.getElementById('stack').textContent = money(stack);
-  const start = g.start_cash || 30000, goal = g.goal || 300000;
-  document.getElementById('title').innerHTML = `The ${money(start)} → <span class="gold">${money(goal)}</span> Challenge`;
-  const pct = Math.max(0, Math.min(100, (stack - start) / (goal - start) * 100));
-  document.getElementById('barfill').style.width = pct.toFixed(2) + '%';
-  document.getElementById('barpct').textContent = money(goal - stack) + ' to go';
-  document.getElementById('barstart').textContent = 'Start ' + money(start);
-  document.getElementById('bargoal').textContent = 'Goal ' + money(goal);
-
-  const ladder = document.getElementById('ladder');
-  ladder.innerHTML = '';
-  d.rungs.forEach((amt, i) => {
-    const div = document.createElement('div');
-    div.className = 'rung' + (i === g.rung_index ? ' on' : (i < g.rung_index ? ' done' : ''));
-    div.innerHTML = `<div class="rn">${money(amt)}</div><div class="rl">Step ${i + 1} of ${d.rungs.length}${i === g.rung_index ? ' — now' : ''}</div>`;
-    ladder.appendChild(div);
-  });
-  document.getElementById('strikes').innerHTML =
-    `⚾ <b>Strikes on Step 1: ${g.rung1_strikes || 0} of 2</b> &nbsp;·&nbsp; 💰 Banked profit so far: <b>${money2(g.banked_profit)}</b>` +
-    (g.challenge_over ? ' &nbsp;·&nbsp; <span class="loss">CHALLENGE OVER</span>' : '');
+  const goal = g.goal || 300000;
+  document.getElementById('goalline').textContent =
+    'Goal: ' + money(goal) + (g.challenge_over ? ' · Merlin has stopped — two losing plays in a row.' : '');
 
   const versus = document.getElementById('versus');
   versus.innerHTML = '';
@@ -947,7 +874,7 @@ function drawPositions() {
   for (const p of positions) {
     const card = document.createElement('div');
     card.className = 'pos';
-    const tag = p.warmup ? '<span class="tag warm">WARM-UP</span>' : '<span class="tag ladder">STEP PLAY</span>';
+    const tag = p.warmup ? '<span class="tag warm">WARM-UP</span>' : '';
     const strikeBit = (p.strike !== undefined && p.strike !== null) ? ` · strike <b>$${p.strike}</b>` : '';
     const expiryBit = p.expiry ? ` · ends <b>${fmtDay(p.expiry)}</b>` : '';
     let html = `<h3>${p.underlying} ${tag}</h3>
@@ -1139,7 +1066,7 @@ async function pushSetup() {
     btn.style.display = 'none';
     if (note) {
       note.style.display = 'block';
-      note.textContent = 'Notifications are off for this app — iPhone Settings → Notifications → Investing Game → Allow';
+      note.textContent = 'Notifications are off for this app — iPhone Settings → Notifications → Our Investing → Allow';
     }
     return;
   }
@@ -1155,7 +1082,7 @@ async function turnOnPush() {
     const perm = await Notification.requestPermission();
     if (perm === 'denied') {
       pushSetup();
-      toast('Notifications are off — iPhone Settings → Notifications → Investing Game → Allow');
+      toast('Notifications are off — iPhone Settings → Notifications → Our Investing → Allow');
       return;
     }
     if (perm !== 'granted') { toast('No answer yet — tap again and choose Allow.'); return; }

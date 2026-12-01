@@ -1,14 +1,15 @@
-# The Investing Game — Jordan & Jordan's Board
+# Our Investing — Jordan & Jordan's Board
 
-A private two-player game board for Jordan South and Jordan Moore. Not a
-product, not for sale — a fun way to work together on something and make
-some money.
+A private, simple investing app for Jordan South and Jordan Moore. Not
+a product, not for sale. It presents like a real investing app: what we
+have, ways to invest, and the plays we're in.
 
-Merlin's bot plays a paper-trading challenge on Alpaca (start $30,000,
-goal $300,000, a 4-step options ladder). This app is the scoreboard:
-the stack, the steps, the open plays, the trade log — and a game on top
-of the game. On every open play, each player calls **UP** (it climbs) or
-**DOWN**. When a play closes, the scoreboard settles the picks.
+Merlin's bot works two books on Alpaca (paper: start $30,000, goal
+$300,000; live: start $100, goal $1,000; its bet sizes climb a 4-step
+ladder internally). This app is the board: cash and open plays up top,
+play ideas to approve, the trade log — and on every open play, each
+player calls **UP** (it climbs) or **DOWN**. When a play closes, the
+scoreboard settles the picks.
 
 **This is PAPER.** Practice money, real prices. No real dollar is in the
 connected account, and this app cannot place orders — it only displays
@@ -53,14 +54,30 @@ only; all game data stays on the server).
 green accents — calm, roomy, big tap targets — because one of the two
 players is a total beginner. The LIVE book is the one exception: its
 banner, borders, badges, and even its “Work your magic” button stay
-red. Player-facing words are plain on purpose: the ladder's rungs are
-**Steps** (“Step 1 of 4” — each step bets bigger than the last), a
-proposal is a **play idea**, “est. cost” is **Costs**, “max loss” is
+red. Player-facing words are plain on purpose: a proposal is a **play
+idea**, “est. cost” is **Costs**, “max loss” is
 **Most we can lose**, and each book opens with a one-line orientation
 (paper: *“Practice money, real prices — nothing here can hurt us…”*;
 live: *“Our real $100. Every play here needs both of you to say yes
 first.”*). API and bot field names are unchanged — this is display
 text only.
+
+**De-gamed reframe (Dec 1, 2026, later):** Jordan's call — it should
+work like a real investing app, simpler, less-is-more. The app is now
+named **Our Investing** (page titles, header, PWA manifest, push
+titles). The board leads with **💰 What we have** — Cash to invest /
+In open plays / Total, big and plain — and the goal is one quiet muted
+line under it (“Goal: $300,000”); the progress bar, the Steps ladder
+section, the “Step 1 of 4” card bit, the STEP PLAY tag, and all
+challenge wording are GONE from the UI (the bot's internal sizing is
+unchanged). Play ideas live under **💼 Ways to invest**; a card from a
+hunt carries a simple tag from its risk level — **🔥 Aggressive**
+(fences) · **⚖️ Middle** (balanced) · **🛟 Steady** (steady), derived
+from the stored `risk` field or the flavor in its origin/reason; no
+flavor, no tag. The YES button reads **Try it** (the NO button, the
+both-yes rule, and the “Work your magic” release flow are unchanged).
+A “Ways we play” strategy panel was built and then CUT before shipping
+on Jordan's less-is-more call — it is not in the app.
 
 **Appearance — Light / Dark / Auto (Dec 1, 2026):** both pages (board
 and sign-in) carry an iPhone-style segmented control — **Light · Dark ·
@@ -178,8 +195,8 @@ Other endpoints:
 
 Jordan's rule: **the bot makes an informed choice and asks permission in
 the app.** It may only trade a play after permission here — and
-permission is a flow, not a vote count. The board's **“Play Ideas Waiting
-for Your OK”** inbox holds the proposals; finished ones move to **“Decided —
+permission is a flow, not a vote count. The board's **“Ways to invest”**
+inbox holds the proposals; finished ones move to **“Decided —
 the Trust Trail”** and stay visible forever. (These yes/no votes are NOT
 the UP/DOWN picks on open plays — different thing entirely.)
 
@@ -226,15 +243,19 @@ Body: { id, book: "paper" | "live", title, instrument,
                   // Display only — never used by any decision.
         what_it_is, cost_dollars, max_loss_dollars,
         sell_if_drops, sell_if_rises, sell_by, honest_take,
-        gear,     // optional "plain breakdown" fields (strings /
-                  // numbers; gear is "scalp" or absent): when any of
-                  // the text fields is present, the card gains a
-                  // "📋 The breakdown" block — what the play is in one
-                  // plain line, Costs, Most we can lose, exactly when
-                  // Merlin sells it (If it drops / If it rises / Sold
-                  // by, with the percents AND the dollar translations),
-                  // and one honest line. cost/max-loss rows fall back
-                  // to est_cost / max_loss when the dedicated fields
+        gear, risk, // optional "plain breakdown" fields (strings /
+                  // numbers; gear is "scalp" or absent; risk is
+                  // "steady" | "balanced" | "fences" when the play came
+                  // from a hunt — it drives the card's simple tag):
+                  // when any of the text fields is present, the card gains a
+                  // tight breakdown block — what the play is in one
+                  // plain line, “The buy: ≈$…”, Most we can lose, then
+                  // “The sale:” grouping exactly when Merlin sells it
+                  // (If it drops / If it rises / Sold by, with the
+                  // percents AND the dollar translations), and one
+                  // honest line. Nothing more — no heading, no extras.
+                  // The buy / most-we-can-lose rows fall back to
+                  // est_cost / max_loss when the dedicated fields
                   // are absent. No breakdown fields → no block; the
                   // card keeps its plain form. The same field names on
                   // an open position (via state sync) render the same
@@ -263,26 +284,6 @@ recorded under the signed-in player only (a `player` field in the
 request is ignored). `release` is the “Work your magic” tap and only
 works from **ready**. Saying yes to a play approves its stated exits:
 once released, the watcher sells on them without asking again.
-
-## Ways We Play — the strategy panel
-
-Below “How This Is Different From Gambling,” a collapsible **🎛️ Ways We
-Play** panel breaks down every way Merlin can play in the same shape as
-a play card's breakdown: what it is, when it sells if it rises, when it
-sells if it drops, and one honest line. The numbers are the bot's actual
-rules, not illustrations: **day** +30% / −20%, flat by 3:45 PM CT
-(crypto day plays get 24 hours); **scalp** (a day-mode gear) +12% /
-−8%, force-closed 90 minutes after entry; **swing** sell half at +100%,
-cut at −50%, options closed at ≤2 days to expiry; **spreads** ride the
-swing rules on the pair's net debit, win capped up front — with the
-honest fit note that on an expensive stock a spread can cost more than
-the live book's whole step (a PLTR spread priced ≈$438 vs the $100), so
-spreads are a paper-game tool until the live account grows; **crypto**
-(BTC/ETH) runs the day/scalp rules 24/7 with no day-trade limit;
-**puts** are the same plays pointed down, same cost cap. The scalp row
-also states the day-trade rule plainly: on the live account, day and
-scalp entries are limited to 3 in any 5 business days (the bot counts
-them and refuses a 4th); crypto is exempt.
 
 ## Find a play — ask the brain to hunt
 
@@ -375,12 +376,12 @@ notifications** (Web Push) to the other player's subscribed devices.
 for a site **added to the Home Screen** (iOS 16.4+). So the app is an
 installable PWA:
 
-- `GET /manifest.webmanifest` — name “The Investing Game”, standalone
+- `GET /manifest.webmanifest` — name “Our Investing”, standalone
   display, white theme/background (the light theme), 192/512 icons.
 - `GET /sw.js` — a **push-only** service worker (root scope). It has a
   pass-through fetch handler for installability and deliberately
   **caches nothing**: a stale board would be a trust failure.
-  `push` → `showNotification` (title “The Investing Game”, body = the
+  `push` → `showNotification` (title “Our Investing”, body = the
   bell text, book in `data`); `notificationclick` → focuses/opens the
   app at `/?book=<book>` (the board honors that param).
 - Icons (`/icons/icon-192.png`, `/icons/icon-512.png`,
@@ -401,7 +402,7 @@ gesture): register the service worker → `Notification.requestPermission`
 → `pushManager.subscribe` with the server's VAPID public key → `POST
 /api/push/subscribe`. The button hides once this device is subscribed;
 if permission was denied it becomes the note *“Notifications are off
-for this app — iPhone Settings → Notifications → Investing Game →
+for this app — iPhone Settings → Notifications → Our Investing →
 Allow”*.
 
 **Server side:**

@@ -220,7 +220,7 @@ function sendPush(recipient, text, book) {
   try {
     const subs = loadPushSubs().filter(s => s.player === recipient);
     if (!subs.length) return;
-    const payload = JSON.stringify({ title: 'The Investing Game', body: String(text || ''), book: book || 'paper' });
+    const payload = JSON.stringify({ title: 'Our Investing', body: String(text || ''), book: book || 'paper' });
     for (const s of subs) {
       webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload).catch(err => {
         if (err && (err.statusCode === 404 || err.statusCode === 410)) removePushSub(s.endpoint);
@@ -604,6 +604,7 @@ app.post('/api/proposals', (req, res) => {
     sell_by: String(b.sell_by || ''),
     honest_take: String(b.honest_take || ''),
     gear: b.gear === 'scalp' ? 'scalp' : null,
+    risk: ['steady', 'balanced', 'fences'].includes(b.risk) ? b.risk : null,
     exits: String(b.exits || ''),
     expires_at: b.expires_at || null,
     approvals: [],
@@ -855,8 +856,8 @@ app.get('/icons/apple-touch-icon.png', (req, res) => res.type('png').send(iconPn
 app.get('/apple-touch-icon.png', (req, res) => res.type('png').send(iconPng(180)));
 
 const MANIFEST = {
-  name: 'The Investing Game',
-  short_name: 'Investing Game',
+  name: 'Our Investing',
+  short_name: 'Our Investing',
   description: "Jordan & Jordan Moore's two-player investing game — Merlin's bot plays, both players approve every play.",
   start_url: '/',
   scope: '/',
