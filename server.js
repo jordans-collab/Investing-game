@@ -428,6 +428,14 @@ app.post('/api/proposals', (req, res) => {
     max_loss: typeof b.max_loss === 'number' ? b.max_loss : null,
     reason: String(b.reason || ''),
     origin: String(b.origin || ''),
+    // Optional brokerage-style display fields for the card's stock-page
+    // header (bot-supplied; display only — never used by any decision).
+    spot: typeof b.spot === 'number' ? b.spot : null,
+    day_change_pct: typeof b.day_change_pct === 'number' ? b.day_change_pct : null,
+    price_history: Array.isArray(b.price_history)
+      ? b.price_history.filter(n => typeof n === 'number' && isFinite(n)).slice(-90)
+      : null,
+    underlying_name: String(b.underlying_name || ''),
     exits: String(b.exits || ''),
     expires_at: b.expires_at || null,
     approvals: [],

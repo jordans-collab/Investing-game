@@ -5,8 +5,8 @@ product, not for sale — a fun way to work together on something and make
 some money.
 
 Merlin's bot plays a paper-trading challenge on Alpaca (start $30,000,
-goal $300,000, a 4-rung options ladder). This app is the scoreboard:
-the stack, the ladder, the open plays, the trade log — and a game on top
+goal $300,000, a 4-step options ladder). This app is the scoreboard:
+the stack, the steps, the open plays, the trade log — and a game on top
 of the game. On every open play, each player calls **UP** (it climbs) or
 **DOWN**. When a play closes, the scoreboard settles the picks.
 
@@ -43,11 +43,32 @@ One app, two completely separate games:
 | **live** | $100 → $1,000 | **real money** |
 
 The toggle at the top of the board switches books; **every** section
-follows — stack, ladder, open plays and their brain cards, the brain
-log, picks, the picks scoreboard, and the proposals inbox. LIVE wears
+follows — stack, steps, open plays and their brain cards, Merlin's
+diary, picks, the picks scoreboard, and the play-idea inbox. LIVE wears
 a red banner and red accents so the two can never be confused. The
 choice is remembered per browser (localStorage — a view preference
 only; all game data stays on the server).
+
+**Look & wording (Dec 1, 2026):** the board is white and black with
+green accents — calm, roomy, big tap targets — because one of the two
+players is a total beginner. The LIVE book is the one exception: its
+banner, borders, badges, and even its “Work your magic” button stay
+red. Player-facing words are plain on purpose: the ladder's rungs are
+**Steps** (“Step 1 of 4” — each step bets bigger than the last), a
+proposal is a **play idea**, “est. cost” is **Costs**, “max loss” is
+**Most we can lose**, and each book opens with a one-line orientation
+(paper: *“Practice money, real prices — nothing here can hurt us…”*;
+live: *“Our real $100. Every play here needs both of you to say yes
+first.”*). API and bot field names are unchanged — this is display
+text only.
+
+**Taps answer instantly:** every action (picks, YES/NO votes, the
+magic tap, hunt buttons, the book toggle) paints its result
+optimistically the moment it's tapped, then reconciles with the
+server's answer; a failed call rolls the paint back and shows a plain
+error note. No action ever reloads the page — everything is fetch +
+targeted re-render, and the hunt panel flips to “Merlin is hunting…”
+from the hunt POST's own response, not a later poll.
 
 Nothing leaks across books: each book has its own state file
 (`data/game-paper.json`, `data/game-live.json`), picks are recorded
@@ -143,8 +164,8 @@ Other endpoints:
 
 Jordan's rule: **the bot makes an informed choice and asks permission in
 the app.** It may only trade a play after permission here — and
-permission is a flow, not a vote count. The board's **“Plays Waiting for
-Your OK”** inbox holds the proposals; finished ones move to **“Decided —
+permission is a flow, not a vote count. The board's **“Play Ideas Waiting
+for Your OK”** inbox holds the proposals; finished ones move to **“Decided —
 the Trust Trail”** and stay visible forever. (These yes/no votes are NOT
 the UP/DOWN picks on open plays — different thing entirely.)
 
@@ -179,6 +200,16 @@ POST /api/proposals
 Body: { id, book: "paper" | "live", title, instrument,
         mode: "day" | "swing", rung (number | null),
         est_cost, max_loss,
+        spot, day_change_pct, price_history, underlying_name,
+                  // optional display fields (numbers / number[] /
+                  // string): when present, the card's top becomes a
+                  // brokerage-style stock page — company name + ticker
+                  // big, current price + today's change (green/red),
+                  // a clean sparkline of the daily closes, then a
+                  // stats grid (strike, end date, Costs, Most we can
+                  // lose, open interest when parseable/present).
+                  // Absent → the card falls back to its plain header.
+                  // Display only — never used by any decision.
         origin,   // optional: where this play came from, shown on the
                   // card (e.g. a Find-a-play hunt — see below)
         reason,   // the informed-choice writeup: catalyst + why this

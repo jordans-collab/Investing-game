@@ -5,138 +5,160 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The $30,000 → $300,000 Challenge</title>
 <style>
-  :root { --yellow:#ffd21f; --black:#0a0a0a; --panel:#161616; --line:#2c2c2c; --text:#f5f5f5; --dim:#a8a8a8; --green:#3ddc74; --red:#ff5a5a; }
+  :root { --green:#16a34a; --green-dark:#15803d; --green-bg:#eefaf1; --ink:#111111; --dim:#5a5a5a;
+          --red:#dc2626; --red-bg:#fdeeee; --hair:#d9d9d9; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--black); color:var(--text); font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; }
-  .wrap { max-width:860px; margin:0 auto; padding:16px 14px 48px; }
-  .paper { display:block; text-align:center; background:var(--yellow); color:#000; font-weight:800; letter-spacing:.06em;
-           padding:9px 10px; border-radius:10px; font-size:15px; }
-  .paper small { display:block; font-weight:600; letter-spacing:0; font-size:12px; margin-top:2px; }
-  .livebanner { display:block; text-align:center; background:var(--red); color:#fff; font-weight:800; letter-spacing:.06em;
-                padding:9px 10px; border-radius:10px; font-size:15px; box-shadow:0 0 16px rgba(255,60,60,.45); }
-  .livebanner small { display:block; font-weight:600; letter-spacing:0; font-size:12px; margin-top:2px; }
-  .booktoggle { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
-  .booktoggle button { padding:13px 0; font-size:17px; font-weight:800; border-radius:12px; border:2px solid var(--line);
-                       background:#1e1e1e; color:var(--dim); cursor:pointer; letter-spacing:.03em; }
+  body { margin:0; background:#ffffff; color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:16px; }
+  .wrap { max-width:880px; margin:0 auto; padding:20px 16px 56px; }
+  .paper { display:block; text-align:center; background:var(--green); color:#fff; font-weight:800; letter-spacing:.04em;
+           padding:12px 10px; border-radius:12px; font-size:15.5px; }
+  .paper small { display:block; font-weight:600; letter-spacing:0; font-size:12.5px; margin-top:3px; }
+  .livebanner { display:block; text-align:center; background:var(--red); color:#fff; font-weight:800; letter-spacing:.04em;
+                padding:12px 10px; border-radius:12px; font-size:15.5px; }
+  .livebanner small { display:block; font-weight:600; letter-spacing:0; font-size:12.5px; margin-top:3px; }
+  .booktoggle { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .booktoggle button { padding:16px 0; font-size:17.5px; font-weight:800; border-radius:12px; border:2px solid #bdbdbd;
+                       background:#ffffff; color:var(--dim); cursor:pointer; letter-spacing:.02em; }
   .booktoggle button span { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; margin-top:2px; }
-  .booktoggle button.on-paper { border-color:var(--yellow); color:var(--yellow); box-shadow:0 0 0 1px var(--yellow) inset; }
-  .booktoggle button.on-live { border-color:var(--red); color:#ff8080; box-shadow:0 0 12px rgba(255,60,60,.4); }
-  .alpaca-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }
+  .booktoggle button.on-paper { border-color:var(--green); color:var(--green-dark); background:var(--green-bg); }
+  .booktoggle button.on-live { border-color:var(--red); color:var(--red); background:var(--red-bg); }
+  .booktoggle button:disabled { opacity:.6; cursor:wait; }
+  .alpaca-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:16px; }
   .alpaca-row .facts { flex:1; min-width:220px; }
-  a.alpaca-btn { display:inline-block; padding:10px 16px; font-size:14.5px; font-weight:800; border-radius:10px;
-                 border:2px solid var(--yellow); background:#1e1e1e; color:var(--yellow); text-decoration:none; white-space:nowrap; }
-  a.alpaca-btn.live { border-color:var(--red); color:#ff8080; box-shadow:0 0 12px rgba(255,60,60,.4); }
-  h1 { text-align:center; font-size:30px; margin:16px 0 2px; line-height:1.15; }
-  h1 .gold { color:var(--yellow); }
-  .sub { text-align:center; color:var(--dim); font-size:14px; margin:0 0 18px; }
+  a.alpaca-btn { display:inline-block; padding:12px 18px; font-size:15px; font-weight:800; border-radius:10px;
+                 border:2px solid var(--green); background:#ffffff; color:var(--green-dark); text-decoration:none; white-space:nowrap; }
+  a.alpaca-btn.live { border-color:var(--red); color:var(--red); }
+  h1 { text-align:center; font-size:31px; margin:18px 0 2px; line-height:1.15; }
+  h1 .gold { color:var(--green); }
+  .sub { text-align:center; color:var(--dim); font-size:15px; margin:0 0 20px; }
   .score { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
-  .stat { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 10px; text-align:center; }
-  .stat .n { font-size:26px; font-weight:800; color:var(--yellow); white-space:nowrap; }
-  .stat .l { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.08em; margin-top:3px; }
-  .bar { height:16px; background:#222; border-radius:99px; overflow:hidden; margin:14px 0 4px; border:1px solid var(--line); }
-  .bar > div { height:100%; background:var(--yellow); width:0%; transition:width .6s; }
-  .barlab { display:flex; justify-content:space-between; font-size:12px; color:var(--dim); }
-  h2 { font-size:19px; margin:26px 0 10px; color:var(--yellow); text-transform:uppercase; letter-spacing:.05em; }
+  .stat { background:#ffffff; border:2px solid var(--ink); border-radius:12px; padding:14px 10px; text-align:center; }
+  .stat .n { font-size:30px; font-weight:800; color:var(--ink); white-space:nowrap; }
+  .stat .l { font-size:11.5px; color:var(--dim); text-transform:uppercase; letter-spacing:.07em; margin-top:4px; }
+  .bar { height:16px; background:#eeeeee; border-radius:99px; overflow:hidden; margin:16px 0 4px; border:1.5px solid var(--ink); }
+  .bar > div { height:100%; background:var(--green); width:0%; transition:width .6s; }
+  .barlab { display:flex; justify-content:space-between; font-size:12.5px; color:var(--dim); }
+  h2 { font-size:21px; margin:34px 0 12px; color:var(--ink); letter-spacing:0; }
   .ladder { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-  .rung { background:var(--panel); border:2px solid var(--line); border-radius:12px; padding:10px 6px; text-align:center; }
-  .rung .rn { font-size:17px; font-weight:800; }
-  .rung .rl { font-size:11px; color:var(--dim); text-transform:uppercase; }
-  .rung.on { border-color:var(--yellow); box-shadow:0 0 0 1px var(--yellow) inset; }
-  .rung.on .rn { color:var(--yellow); }
+  .rung { background:#ffffff; border:2px solid var(--ink); border-radius:12px; padding:12px 6px; text-align:center; }
+  .rung .rn { font-size:18px; font-weight:800; }
+  .rung .rl { font-size:11.5px; color:var(--dim); text-transform:uppercase; }
+  .rung.on { border-color:var(--green); background:var(--green-bg); }
+  .rung.on .rn { color:var(--green-dark); }
   .rung.done { opacity:.55; }
-  .pos { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
-  .pos h3 { margin:0 0 4px; font-size:21px; }
+  .pos { background:#ffffff; border:2px solid var(--ink); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .pos h3 { margin:0 0 4px; font-size:22px; }
   .tag { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.05em; padding:3px 8px; border-radius:99px; vertical-align:middle; margin-left:8px; }
-  .tag.ladder { background:var(--yellow); color:#000; }
-  .tag.warm { background:#333; color:var(--yellow); border:1px solid var(--yellow); }
-  .facts { color:var(--dim); font-size:14px; line-height:1.5; }
-  .facts b { color:var(--text); }
-  .why { font-size:14px; margin-top:8px; line-height:1.45; }
-  .why-card { background:#101010; border:1px solid var(--yellow); border-radius:10px; padding:10px 12px; margin-top:10px; }
-  .why-card .wt { font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--yellow); margin-bottom:6px; }
-  .why-card p { font-size:14px; line-height:1.5; margin:5px 0; }
-  .why-card b { color:var(--text); }
-  .brain { background:var(--panel); border:2px solid var(--yellow); border-radius:14px; padding:14px 16px; }
-  .brain p { font-size:15px; line-height:1.55; margin:7px 0; }
+  .tag.ladder { background:var(--green); color:#fff; }
+  .tag.warm { background:#ffffff; color:var(--green-dark); border:1.5px solid var(--green); }
+  .facts { color:var(--dim); font-size:15px; line-height:1.55; }
+  .facts b { color:var(--ink); }
+  .why { font-size:15px; margin-top:8px; line-height:1.5; }
+  .why-card { background:var(--green-bg); border:2px solid var(--green); border-radius:10px; padding:12px 14px; margin-top:12px; }
+  .why-card .wt { font-size:11.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--green-dark); margin-bottom:6px; }
+  .why-card p { font-size:15px; line-height:1.55; margin:5px 0; }
+  .why-card b { color:var(--ink); }
+  .brain { background:#ffffff; border:2px solid var(--ink); border-radius:14px; padding:16px 18px; }
+  .brain p { font-size:15.5px; line-height:1.6; margin:8px 0; }
   .brain .honest { color:var(--dim); }
-  .prop { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
-  .prop.live { border:2px solid var(--red); box-shadow:0 0 14px rgba(255,60,60,.35); }
-  .prop h3 { margin:0 0 4px; font-size:20px; }
-  .tag.bp { background:var(--yellow); color:#000; }
+  .prop { background:#ffffff; border:2px solid var(--ink); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .prop.live { border-color:var(--red); }
+  .prop h3 { margin:0 0 4px; font-size:21px; }
+  .tag.bp { background:var(--green); color:#fff; }
   .tag.bl { background:var(--red); color:#fff; }
-  .prop .reason { font-size:14.5px; line-height:1.55; margin-top:8px; }
-  .exits { background:#101010; border:1px dashed var(--line); border-radius:10px; padding:10px 12px; margin-top:10px; font-size:14px; line-height:1.5; }
-  .decisions { font-size:14.5px; margin-top:10px; line-height:1.6; }
-  .count { color:var(--yellow); font-weight:700; }
-  .prop .outcome { font-weight:800; margin-top:10px; font-size:15px; }
-  .readystate { background:#2a2303; border:2px solid var(--yellow); color:var(--yellow); border-radius:10px;
-                padding:10px 12px; margin-top:10px; font-size:15px; font-weight:700; }
-  button.magic { display:block; width:100%; margin-top:10px; padding:15px 10px; font-size:18px; font-weight:800;
-                 border:none; border-radius:10px; background:var(--yellow); color:#000; cursor:pointer; }
-  button.pick.ok.sel { border-color:var(--green); color:var(--green); }
-  button.pick.no.sel { border-color:var(--red); color:var(--red); }
-  .hunt { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
-  .hunt.live { border:2px solid var(--red); box-shadow:0 0 14px rgba(255,60,60,.35); }
-  .risks { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:10px; }
-  .risk { border:1px solid var(--line); border-radius:10px; padding:10px; }
-  .risk .rt { font-weight:800; font-size:15px; margin-bottom:4px; }
-  .risk .rd { font-size:12.5px; color:var(--dim); line-height:1.45; margin-bottom:10px; }
-  button.riskbtn { width:100%; padding:11px 0; font-size:14.5px; font-weight:800; border-radius:9px; border:2px solid var(--line);
-                   background:#1e1e1e; color:var(--text); cursor:pointer; }
-  button.riskbtn:disabled { opacity:.45; cursor:not-allowed; }
-  .huntstatus { font-size:14.5px; line-height:1.55; margin-top:12px; }
-  .marker { background:#2a0d0d; border:2px solid var(--red); color:#ffb3b3; border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:14.5px; line-height:1.5; }
+  .stockhead { margin-top:10px; border-top:1.5px solid var(--hair); padding-top:12px; }
+  .stockhead .sname { font-size:23px; font-weight:800; line-height:1.2; }
+  .stockhead .sname .stick { color:var(--dim); font-size:16px; font-weight:700; margin-left:6px; }
+  .stockhead .sprice { font-size:32px; font-weight:800; margin-top:3px; }
+  .stockhead .sprice .chg { font-size:16.5px; font-weight:800; margin-left:8px; white-space:nowrap; }
+  .stockhead .sprice .chg.up { color:var(--green); }
+  .stockhead .sprice .chg.down { color:var(--red); }
+  .spark { width:100%; height:84px; display:block; margin-top:8px; }
+  .sgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:8px; margin-top:12px; }
+  .scell { border:1.5px solid var(--ink); border-radius:10px; padding:8px 10px; }
+  .scell .sl { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
+  .scell .sv { font-size:17px; font-weight:800; margin-top:2px; }
+  .prop .reason { font-size:15.5px; line-height:1.6; margin-top:10px; }
+  .exits { background:#fafafa; border:1.5px dashed var(--ink); border-radius:10px; padding:12px 14px; margin-top:12px; font-size:15px; line-height:1.55; }
+  .decisions { font-size:15px; margin-top:12px; line-height:1.6; }
+  .count { color:var(--green-dark); font-weight:700; }
+  .prop .outcome { font-weight:800; margin-top:12px; font-size:15.5px; }
+  .errnote { color:var(--red); font-weight:700; font-size:14.5px; margin-top:10px; }
+  .readystate { background:var(--green-bg); border:2px solid var(--green); color:var(--ink); border-radius:10px;
+                padding:12px 14px; margin-top:12px; font-size:15.5px; font-weight:700; }
+  .prop.live .readystate { background:var(--red-bg); border-color:var(--red); }
+  button.magic { display:block; width:100%; margin-top:12px; padding:17px 10px; font-size:18.5px; font-weight:800;
+                 border:none; border-radius:10px; background:var(--green); color:#fff; cursor:pointer; }
+  .prop.live button.magic { background:var(--red); }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  button.pending { opacity:.7; }
+  button.pick.ok.sel { border-color:var(--green); color:var(--green-dark); background:var(--green-bg); }
+  button.pick.no.sel { border-color:var(--red); color:var(--red); background:var(--red-bg); }
+  .hunt { background:#ffffff; border:2px solid var(--ink); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .hunt.live { border-color:var(--red); }
+  .risks { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:12px; }
+  .risk { border:1.5px solid var(--ink); border-radius:10px; padding:12px; }
+  .risk .rt { font-weight:800; font-size:15.5px; margin-bottom:4px; }
+  .risk .rd { font-size:13px; color:var(--dim); line-height:1.5; margin-bottom:12px; }
+  button.riskbtn { width:100%; padding:14px 0; font-size:15px; font-weight:800; border-radius:9px; border:2px solid var(--ink);
+                   background:#ffffff; color:var(--ink); cursor:pointer; }
+  .huntstatus { font-size:15px; line-height:1.6; margin-top:14px; }
+  .marker { background:var(--red-bg); border:2px solid var(--red); color:var(--ink); border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:15px; line-height:1.55; }
   .marker button { margin-left:8px; }
-  .picks { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
-  .picker { border:1px solid var(--line); border-radius:10px; padding:10px; }
-  .picker .who { font-weight:700; font-size:14px; margin-bottom:8px; }
+  .picks { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+  .picker { border:1.5px solid var(--ink); border-radius:10px; padding:12px; }
+  .picker .who { font-weight:700; font-size:14.5px; margin-bottom:8px; }
   .picker .btns { display:flex; gap:8px; }
-  button.pick { flex:1; padding:11px 0; font-size:15px; font-weight:800; border-radius:9px; border:2px solid var(--line);
-                background:#1e1e1e; color:var(--text); cursor:pointer; }
-  button.pick.up, button.pick.down { font-size:13.5px; padding:11px 2px; }
-  button.pick.up.sel { border-color:var(--green); color:var(--green); }
-  button.pick.down.sel { border-color:var(--red); color:var(--red); }
+  button.pick { flex:1; padding:14px 0; font-size:15.5px; font-weight:800; border-radius:9px; border:2px solid var(--ink);
+                background:#ffffff; color:var(--ink); cursor:pointer; }
+  button.pick.up, button.pick.down { font-size:14px; padding:14px 2px; }
+  button.pick.up.sel { border-color:var(--green); color:var(--green-dark); background:var(--green-bg); }
+  button.pick.down.sel { border-color:var(--red); color:var(--red); background:var(--red-bg); }
   .versus { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:stretch; }
-  .dueler { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; text-align:center; }
-  .dueler .n { font-size:24px; font-weight:800; }
-  .dueler .l { font-size:12px; color:var(--dim); }
-  .vs { align-self:center; font-weight:800; color:var(--yellow); font-size:18px; }
+  .dueler { background:#ffffff; border:2px solid var(--ink); border-radius:12px; padding:14px 12px; text-align:center; }
+  .dueler .n { font-size:25px; font-weight:800; }
+  .dueler .l { font-size:12.5px; color:var(--dim); line-height:1.45; }
+  .vs { align-self:center; font-weight:800; color:var(--green); font-size:18px; }
   ul.log { list-style:none; padding:0; margin:0; }
-  ul.log li { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:13.5px; line-height:1.5; color:#ddd; }
-  .rules p, .howto p { font-size:15px; line-height:1.55; margin:6px 0; }
-  .settled { font-size:13px; margin-top:8px; }
+  ul.log li { background:#ffffff; border:1.5px solid var(--ink); border-radius:10px; padding:11px 13px; margin-bottom:8px; font-size:14px; line-height:1.55; color:var(--ink); }
+  .rules p, .howto p { font-size:15.5px; line-height:1.6; margin:7px 0; }
+  .settled { font-size:13.5px; margin-top:8px; }
   .win { color:var(--green); font-weight:700; } .loss { color:var(--red); font-weight:700; }
-  .picker .call { font-size:15px; font-weight:800; padding:11px 0; text-align:center; border:2px dashed var(--line); border-radius:9px; color:var(--dim); }
-  .picker .call.up { color:var(--green); border-style:solid; border-color:var(--green); }
-  .picker .call.down { color:var(--red); border-style:solid; border-color:var(--red); }
-  .picker .yourcall { margin-top:8px; font-size:13.5px; font-weight:700; color:var(--dim); text-align:center; }
-  .picker .yourcall.up { color:var(--green); }
+  .picker .call { font-size:15px; font-weight:800; padding:14px 0; text-align:center; border:2px dashed #bdbdbd; border-radius:9px; color:var(--dim); }
+  .picker .call.up { color:var(--green-dark); border-style:solid; border-color:var(--green); background:var(--green-bg); }
+  .picker .call.down { color:var(--red); border-style:solid; border-color:var(--red); background:var(--red-bg); }
+  .picker .yourcall { margin-top:8px; font-size:14px; font-weight:700; color:var(--dim); text-align:center; }
+  .picker .yourcall.up { color:var(--green-dark); }
   .picker .yourcall.down { color:var(--red); }
-  .picker .you { color:var(--yellow); font-size:11px; font-weight:800; letter-spacing:.05em; }
+  .picker .you { color:var(--green-dark); font-size:11px; font-weight:800; letter-spacing:.05em; }
   .account { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;
-             background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:14px; }
-  .account b { color:var(--yellow); }
+             background:#ffffff; border:2px solid var(--ink); border-radius:12px; padding:12px 14px; margin-bottom:16px; font-size:14.5px; }
+  .account b { color:var(--green-dark); }
   .account .acts { display:flex; gap:8px; }
-  button.mini { padding:8px 12px; font-size:13px; font-weight:700; border-radius:8px; border:2px solid var(--line);
-                background:#1e1e1e; color:var(--text); cursor:pointer; }
-  .pwform { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:14px; display:none; }
+  button.mini { padding:10px 14px; font-size:13.5px; font-weight:700; border-radius:8px; border:2px solid var(--ink);
+                background:#ffffff; color:var(--ink); cursor:pointer; }
+  .pwform { background:#ffffff; border:2px solid var(--ink); border-radius:12px; padding:14px; margin-bottom:16px; display:none; }
   .pwform.open { display:block; }
   .pwform label { display:block; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.07em; margin:8px 0 4px; }
-  .pwform input[type=password] { width:100%; padding:11px; font-size:16px; border-radius:9px; border:2px solid var(--line);
-                                 background:#1e1e1e; color:var(--text); }
+  .pwform input[type=password] { width:100%; padding:12px; font-size:16px; border-radius:9px; border:2px solid var(--ink);
+                                 background:#ffffff; color:var(--ink); }
   .pwform .msg { font-size:14px; font-weight:700; margin-top:8px; min-height:18px; }
-  .foot { color:var(--dim); font-size:12px; text-align:center; margin-top:28px; }
-  @media (max-width:560px) { .score { grid-template-columns:1fr 1fr 1fr; } .stat .n { font-size:19px; } h1 { font-size:24px; } .picks { grid-template-columns:1fr; } .risks { grid-template-columns:1fr; } }
+  .foot { color:var(--dim); font-size:12.5px; text-align:center; margin-top:30px; }
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(16px); background:var(--ink); color:#fff;
+           padding:13px 20px; border-radius:99px; font-size:15px; font-weight:700; opacity:0; pointer-events:none;
+           transition:opacity .25s, transform .25s; z-index:50; max-width:92vw; text-align:center; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  @media (max-width:560px) { .score { grid-template-columns:1fr 1fr 1fr; } .stat .n { font-size:20px; } h1 { font-size:25px; } .picks { grid-template-columns:1fr; } .risks { grid-template-columns:1fr; } .stockhead .sprice { font-size:27px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="bookbanner" class="paper">📄 PAPER GAME — PRACTICE MONEY, REAL PRICES
-    <small>Nobody's real dollar is in this account. This is the rehearsal.</small>
+    <small>Practice money, real prices — nothing here can hurt us. This is where Merlin rehearses.</small>
   </div>
 
   <h1 id="title">The $30,000 → <span class="gold">$300,000</span> Challenge</h1>
-  <p class="sub">Merlin's bot plays the market. Jordan &amp; Jordan call the plays. One month, one ladder, no adding money.</p>
+  <p class="sub">Merlin's bot plays the market. Jordan &amp; Jordan call the plays. One month, four steps, no adding money.</p>
 
   <div class="account">
     <span>🎮 Signed in as <b id="me">—</b></span>
@@ -146,8 +168,8 @@
     </span>
   </div>
   <div class="booktoggle">
-    <button id="btn-paper" onclick="setBook('paper')">📄 PAPER<span>practice money</span></button>
-    <button id="btn-live" onclick="setBook('live')">🔴 LIVE<span>real money</span></button>
+    <button id="btn-paper" onclick="setBook(this,'paper')">📄 PAPER<span>practice money</span></button>
+    <button id="btn-live" onclick="setBook(this,'live')">🔴 LIVE<span>real money</span></button>
   </div>
 
   <div class="alpaca-row">
@@ -172,7 +194,8 @@
   <div class="bar"><div id="barfill"></div></div>
   <div class="barlab"><span id="barstart">Start $30,000</span><span id="barpct">—</span><span id="bargoal">Goal $300,000</span></div>
 
-  <h2>🪜 The Ladder</h2>
+  <h2>🪜 The Steps</h2>
+  <p class="facts" style="margin-bottom:10px">Merlin climbs one step at a time — <b>each step bets bigger than the last.</b> The step we're on is lit up green.</p>
   <div class="ladder" id="ladder"></div>
   <p class="facts" id="strikes" style="margin-top:8px"></p>
 
@@ -181,19 +204,19 @@
 
   <h2>🧠 How This Is Different From Gambling</h2>
   <div class="brain">
-    <p>🎰 A gambler bets on a feeling and hopes. This bot is a brain with rules — here's the difference, out in the open:</p>
-    <p>📝 <b>Every play has a written reason BEFORE it happens.</b> No reason, no play. The reason sits on the play's card below.</p>
-    <p>🎯 <b>The most a play can lose is known up front</b> — it's the cost, printed on the card before the play starts — and it can never grow.</p>
-    <p>🤖 <b>The exits are decided in advance and fire automatically.</b> No fear, no greed, no "one more spin," no doubling down to win it back.</p>
-    <p>📖 <b>Every decision is logged and shown</b> — including the plays the bot looked at and REFUSED. The diary is at the bottom of this page.</p>
-    <p>📄 <b>It rehearsed on paper money first.</b> This whole board is the rehearsal — real prices, practice dollars — before a single real dollar moves.</p>
-    <p class="honest">The honest part: none of that guarantees a win. Brains lose too. What it guarantees is that losing is planned, capped, and written down — never a surprise.</p>
+    <p>🎰 A gambler bets on a feeling and hopes. Merlin bets only with a plan. Here is the difference, out in the open:</p>
+    <p>📝 <b>Every play has a reason, written down before it starts.</b> No reason, no play.</p>
+    <p>🎯 <b>We know the most we can lose before we start.</b> It is printed on the play's card — and it can never grow.</p>
+    <p>🤖 <b>Merlin sells by rules, not feelings.</b> No chasing losses. No "one more spin."</p>
+    <p>📖 <b>Every choice is written in the diary below</b> — even the plays Merlin looked at and said no to.</p>
+    <p>📄 <b>We practiced with pretend money first</b> — real prices, practice dollars — before one real dollar moved.</p>
+    <p class="honest">The honest part: none of this promises a win. It promises the loss is planned, small, and written down — never a surprise.</p>
   </div>
 
   <h2>🔍 Find a Play</h2>
   <div id="huntpanel"></div>
 
-  <h2>📥 Plays Waiting for Your OK</h2>
+  <h2>📥 Play Ideas Waiting for Your OK</h2>
   <div id="propmarker"></div>
   <div id="proposals"></div>
 
@@ -204,29 +227,30 @@
   <p class="facts" style="margin-bottom:10px">Your call: when this play closes, will it have made money or lost money? Call it right, get a point. Bragging rights only — no money rides on picks.</p>
   <div id="positions"></div>
 
-  <h2>🤖 How the Bot Sells (the rules it can't break)</h2>
+  <h2>🤖 How Merlin Sells (the rules it can't break)</h2>
   <div class="rules">
-    <p>✅ A play <b>doubles</b> → the bot sells half and banks the profit. The rest rides free.</p>
-    <p>🛑 A play drops <b>50%</b> → the bot sells everything. Small loss, no hoping.</p>
-    <p>⏰ <b>2 days before expiry</b> → the bot closes the play no matter what. Options die at expiry.</p>
-    <p>⚾ A losing play on Rung 1 = <b>one strike</b>. Two strikes in a row and the challenge is over — whatever cash is left is the final score.</p>
-    <p>🚫 Bought options only. A play can never lose more than it cost. No margin, no borrowing, no topping up.</p>
+    <p>✅ A play <b>doubles</b> → Merlin sells half and banks the profit. The rest rides free.</p>
+    <p>🛑 A play drops <b>50%</b> → Merlin sells everything. Small loss, no hoping.</p>
+    <p>⏰ <b>2 days before the play's end date</b> → Merlin closes it no matter what. Options are worthless after that date.</p>
+    <p>⚾ A losing play on Step 1 = <b>one strike</b>. Two strikes in a row and the challenge is over — whatever cash is left is the final score.</p>
+    <p>🚫 Bought options only. A play can never lose more than it cost. No borrowing, no adding money.</p>
   </div>
 
   <h2>📖 How to Read This Board</h2>
   <div class="howto">
-    <p><b>A "call" is a bet the stock goes UP.</b> The <b>strike</b> is the price it needs to climb past. The <b>expiry</b> is the deadline — after that date the bet is worthless.</p>
+    <p><b>A "call" is a bet the stock goes UP.</b> The <b>strike</b> is the price it needs to climb past. The <b>end date</b> (expiry) is the deadline — after that date the bet is worthless.</p>
     <p><b>Cost math:</b> option price × 100 × number of contracts. A $5.65 option × 100 × 21 contracts = $11,865 riding on the play.</p>
-    <p><b>Ladder plays</b> count — they climb the rungs toward the goal. <b>Warm-up plays</b> are practice swings: real bot rules, but they don't move the ladder or the strikes.</p>
+    <p><b>Step plays</b> count — they climb the steps toward the goal. <b>Warm-up plays</b> are practice swings: real rules, but they don't move the steps or the strikes.</p>
     <p><b>Your picks:</b> on every open play, each of you calls UP (the play makes money) or DOWN (the play loses money). When the play closes, the scoreboard settles it — get it right, take the point. Bragging rights only — no money rides on picks.</p>
   </div>
 
-  <h2>🧠 Brain Log — the Bot's Decision Diary</h2>
-  <p class="facts" style="margin-bottom:10px">Every move the bot makes — and every one it refuses — gets written here, in its own words, at the moment it happens. Nothing is edited after the fact. This is the diary, not a highlight reel.</p>
+  <h2>📖 Merlin's Diary</h2>
+  <p class="facts" style="margin-bottom:10px">Every move Merlin makes — and every one it refuses — gets written here, in its own words, at the moment it happens. Nothing is edited after the fact. This is the diary, not a highlight reel.</p>
   <ul class="log" id="log"></ul>
 
   <p class="foot" id="syncinfo"></p>
 </div>
+<div id="toast"></div>
 
 <script>
 const money = n => '$' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
@@ -237,26 +261,26 @@ const fmtDay = iso => {
   const parts = String(iso || '').slice(0, 10).split('-');
   return parts.length === 3 ? MONTHS[Number(parts[1]) - 1] + ' ' + Number(parts[2]) : String(iso || '');
 };
-// The watcher rules guarding a position, in plain words, from its own
-// mode and kind — the same rules the bot's "How the Bot Sells" section
-// states generally, made specific to this play (its expiry, its clock).
+// The rules guarding a position, in plain words, from its own mode and
+// kind — the same rules the "How Merlin Sells" section states generally,
+// made specific to this play (its end date, its clock).
 function guardText(p) {
   const mode = p.mode || 'swing';
   const type = p.asset_type || 'option';
   let g;
   if (mode === 'day') {
     g = type === 'crypto'
-      ? 'Day play: the watcher sells at +30%, cuts at −20%, and closes it within 24 hours of entry no matter what.'
-      : 'Day play: the watcher sells at +30%, cuts at −20%, and has it closed by 3:45 PM today no matter what.';
+      ? 'Day play: Merlin sells at +30%, cuts at −20%, and closes it within 24 hours of entry no matter what.'
+      : 'Day play: Merlin sells at +30%, cuts at −20%, and has it closed by 3:45 PM today no matter what.';
   } else if (type === 'spread') {
-    g = `The watcher closes the pair at +100% of its cost, closes it at −50%, and is out before ${fmtDay(p.expiry)} no matter what.`;
+    g = `Merlin closes the pair at +100% of its cost, closes it at −50%, and is out before ${fmtDay(p.expiry)} no matter what.`;
   } else if (type === 'option') {
-    g = `The watcher sells half at +100%, everything at −50%, and is out before ${fmtDay(p.expiry)} no matter what — after that date the option is worthless.`;
+    g = `Merlin sells half at +100%, everything at −50%, and is out before ${fmtDay(p.expiry)} no matter what — after that date the option is worthless.`;
   } else {
-    g = 'The watcher sells half at +100% and everything at −50%.';
+    g = 'Merlin sells half at +100% and everything at −50%.';
   }
   if (p.half_taken) g += ' Half is already banked — the rest rides under the same rules.';
-  if (p.warmup) g += ' Warm-up play: the same rules, but it can\'t move the ladder or the strikes.';
+  if (p.warmup) g += ' Warm-up play: the same rules, but it can\'t move the steps or the strikes.';
   return g;
 }
 function countdown(iso) {
@@ -296,6 +320,114 @@ function playLine(p, game) {
   }
   return '';
 }
+// ---- brokerage-style stock-page header (proposal cards only) -----------
+// Rendered only when the bot sent display fields (spot / day change /
+// price history / company name — all optional). No fields, no header:
+// the card falls back to its plain title + stats grid.
+function tickerOf(p) {
+  if (p.underlying) return String(p.underlying);
+  const m = String(p.instrument || '').trim().match(/^([A-Z][A-Z.]{0,5})\b/);
+  return m ? m[1] : '';
+}
+function sparklineSVG(history, up) {
+  if (!Array.isArray(history) || history.length < 2) return '';
+  const w = 300, h = 84, pad = 5;
+  const min = Math.min(...history), max = Math.max(...history);
+  const span = (max - min) || 1;
+  const stepX = (w - pad * 2) / (history.length - 1);
+  const pts = history.map((v, i) =>
+    `${(pad + i * stepX).toFixed(1)},${(h - pad - ((v - min) / span) * (h - pad * 2)).toFixed(1)}`).join(' ');
+  const color = up ? '#16a34a' : '#dc2626';
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">` +
+    `<polygon points="${pad},${h - pad} ${pts} ${w - pad},${h - pad}" fill="${color}" opacity="0.10" stroke="none"></polygon>` +
+    `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline></svg>`;
+}
+function stockHeader(p) {
+  const hasSpot = typeof p.spot === 'number';
+  const hasHist = Array.isArray(p.price_history) && p.price_history.length >= 2;
+  if (!hasSpot && !hasHist && !p.underlying_name) return '';
+  const ticker = tickerOf(p);
+  const up = typeof p.day_change_pct === 'number'
+    ? p.day_change_pct >= 0
+    : (hasHist ? p.price_history[p.price_history.length - 1] >= p.price_history[0] : true);
+  let html = '<div class="stockhead">';
+  if (p.underlying_name || ticker) {
+    html += `<div class="sname">${p.underlying_name || ''}${ticker ? `<span class="stick">${ticker}</span>` : ''}</div>`;
+  }
+  if (hasSpot) {
+    html += `<div class="sprice">${money2(p.spot)}`;
+    if (typeof p.day_change_pct === 'number') {
+      html += `<span class="chg ${up ? 'up' : 'down'}">${up ? '▲ +' : '▼ '}${p.day_change_pct.toFixed(2)}% today</span>`;
+    }
+    html += '</div>';
+  }
+  html += sparklineSVG(p.price_history, up);
+  html += '</div>';
+  return html;
+}
+function parseStrike(instrument) {
+  const m = String(instrument || '').match(/\$(\d+(?:\.\d+)?)/);
+  return m ? '$' + m[1] : null;
+}
+function parseExpiry(instrument) {
+  const s = String(instrument || '');
+  const iso = s.match(/\d{4}-\d{2}-\d{2}/);
+  if (iso) return fmtDay(iso[0]);
+  const named = s.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\b/);
+  return named ? named[0] : null;
+}
+function statCell(label, value) {
+  return (value === null || value === undefined || value === '')
+    ? '' : `<div class="scell"><div class="sl">${label}</div><div class="sv">${value}</div></div>`;
+}
+function statsGrid(p) {
+  const strike = typeof p.strike === 'number' ? '$' + p.strike : parseStrike(p.instrument);
+  const expiry = p.expiry ? fmtDay(p.expiry) : parseExpiry(p.instrument);
+  const oi = typeof p.open_interest === 'number' ? p.open_interest.toLocaleString('en-US') : null;
+  const cells =
+    statCell('Strike', strike) +
+    statCell('End date', expiry) +
+    statCell('Costs', p.est_cost != null ? money2(p.est_cost) : null) +
+    statCell('Most we can lose', p.max_loss != null ? money2(p.max_loss) : null) +
+    statCell('Open interest', oi);
+  if (!cells) return '';
+  return `<div class="sgrid">${cells}</div>` +
+    (p.max_loss != null ? '<div class="facts" style="margin-top:8px">The most we can lose is set before the play starts — it can never grow.</div>' : '');
+}
+// ---- instant tap feedback ----------------------------------------------
+// Every action paints its result IMMEDIATELY from an optimistic overlay,
+// then reconciles with the server. If the call fails, the overlay rolls
+// back and a plain error shows. Nothing ever reloads the page.
+let lastData = null;        // last /api/state payload (selected book)
+let lastProposals = [];     // last /api/proposals list (both books)
+let lastPlayers = [];
+let lastMe = null;
+let inflight = 0;           // actions in flight — the 30s refresh waits
+const optimisticActs = {};  // proposalId -> { action, by }
+const actErrors = {};       // proposalId -> plain error note
+const optimisticPicks = {}; // positionId -> 'UP' | 'DOWN'
+let optimisticHunt = null;  // hunt filed locally, not yet confirmed
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 5000);
+}
+// A proposal as the players should see it right now: server truth plus
+// my not-yet-confirmed tap, if I have one in flight for it.
+function effectiveProp(p) {
+  const o = optimisticActs[p.id];
+  if (!o || (p.status !== 'pending' && p.status !== 'ready')) return p;
+  const q = { ...p, approvals: [...(p.approvals || [])] };
+  if (o.action === 'approve' && !q.approvals.includes(o.by)) q.approvals.push(o.by);
+  if (o.action === 'deny') { q.denied_by = o.by; q.status = 'denied'; }
+  if (o.action === 'release') { q.status = 'released'; q.released_by = o.by; q.released_at = new Date().toISOString(); }
+  if (q.status === 'pending' && lastPlayers.length && lastPlayers.every(n => q.approvals.includes(n))) q.status = 'ready';
+  return q;
+}
 function propCard(p, me, players, game) {
   const card = document.createElement('div');
   card.className = 'prop' + (p.book === 'live' ? ' live' : '');
@@ -304,13 +436,16 @@ function propCard(p, me, players, game) {
     : '<span class="tag bp">📄 PAPER</span>';
   const bits = [p.instrument || ''];
   bits.push(p.mode === 'day' ? 'Day play' : 'Swing play');
-  if (p.rung !== null && p.rung !== undefined) bits.push('Rung ' + (p.rung + 1));
-  let html = `<h3>${p.title || 'Proposed play'} ${badge}</h3>
-    <div class="facts">${bits.filter(Boolean).join(' · ')}<br>
-    Est. cost <b>${money2(p.est_cost)}</b> · max loss <b>${money2(p.max_loss)}</b> — the loss can never grow past that</div>
+  if (p.rung !== null && p.rung !== undefined) bits.push('Step ' + (p.rung + 1) + ' of 4');
+  const oAct = optimisticActs[p.id];
+  let html = `<h3>${p.title || 'Play idea'} ${badge}</h3>
+    <div class="facts">${bits.filter(Boolean).join(' · ')}</div>
+    ${stockHeader(p)}
+    ${statsGrid(p)}
     ${p.origin ? `<div class="facts" style="margin-top:6px">🔍 ${p.origin}</div>` : ''}
-    <div class="reason">🧠 <b>Why:</b> ${p.reason || '—'}</div>
-    <div class="exits">🚪 <b>Exits:</b> ${p.exits || '—'}<br><b>Saying yes to this play approves these exits — the watcher sells on them without asking again.</b></div>`;
+    <div class="reason">🧠 <b>Why this play:</b> ${p.reason || '—'}</div>
+    <div class="exits">🚪 <b>How Merlin sells it:</b> ${p.exits || '—'}<br><b>Saying yes to this play approves these exits — Merlin sells on them without asking again.</b></div>`;
+  if (actErrors[p.id]) html += `<div class="errnote">⚠️ ${actErrors[p.id]}</div>`;
   if (p.status === 'pending' || p.status === 'ready') {
     if (p.expires_at) {
       html += `<div class="decisions">⏳ <span class="count">${countdown(p.expires_at)}</span> — no answer by then means no.</div>`;
@@ -322,16 +457,19 @@ function propCard(p, me, players, game) {
   html += `<div class="decisions">${players.map(n => `<b>${n}</b> ${decisionMark(p, n)}`).join(' &nbsp;·&nbsp; ')}</div>`;
   if (p.status === 'pending' || p.status === 'ready') {
     if (p.status === 'ready') {
-      html += `<button class="magic" onclick="act('${p.id}','release')">✨ Work your magic, Merlin</button>`;
+      html += `<button class="magic" ${oAct ? 'disabled' : ''} onclick="act(this,'${p.id}','release')">✨ Work your magic, Merlin</button>`;
     }
     html += '<div class="picks">';
     for (const name of players) {
       const who = name + (name === me ? ' <span class="you">· YOU</span>' : '');
       if (name === me) {
         const mine = (p.approvals || []).includes(name);
+        const dis = oAct ? 'disabled' : '';
+        const yesLabel = oAct && oAct.action === 'approve' ? '⏳ Sending…' : 'YES — run this play';
+        const noLabel = oAct && oAct.action === 'deny' ? '⏳ Sending…' : 'NO — kill it';
         html += `<div class="picker"><div class="who">${who}</div><div class="btns">
-          <button class="pick ok ${mine ? 'sel' : ''}" onclick="act('${p.id}','approve')">YES — run this play</button>
-          <button class="pick no" onclick="act('${p.id}','deny')">NO — kill it</button>
+          <button class="pick ok ${mine ? 'sel' : ''} ${oAct && oAct.action === 'approve' ? 'pending' : ''}" ${dis} onclick="act(this,'${p.id}','approve')">${yesLabel}</button>
+          <button class="pick no ${oAct && oAct.action === 'deny' ? 'pending' : ''}" ${dis} onclick="act(this,'${p.id}','deny')">${noLabel}</button>
         </div></div>`;
       } else {
         html += `<div class="picker"><div class="who">${who}</div><div class="call">${decisionMark(p, name)}</div></div>`;
@@ -341,7 +479,7 @@ function propCard(p, me, players, game) {
   } else {
     const when = p.decided_at ? ' · ' + new Date(p.decided_at).toLocaleString() : '';
     const label = p.status === 'released' ? `<span class="win">✨ RELEASED — Merlin's on it</span>${p.released_by ? ` · sent by <b>${p.released_by}</b>` : ''}${p.released_at ? ' · ' + new Date(p.released_at).toLocaleString() : ''}`
-      : p.status === 'denied' ? '<span class="loss">🛑 KILLED — a no stops the play; the bot stands down</span>'
+      : p.status === 'denied' ? '<span class="loss">🛑 KILLED — a no stops the play; Merlin stands down</span>'
       : '<span style="color:var(--dim)">⌛ EXPIRED — nobody finished saying yes in time, so it\'s a no</span>';
     html += `<div class="outcome">${label}${p.status === 'released' ? '' : when}</div>`;
     if (p.status === 'released') html += playLine(p, game);
@@ -349,12 +487,17 @@ function propCard(p, me, players, game) {
   card.innerHTML = html;
   return card;
 }
+function drawProposals() {
+  if (!lastData) return;
+  renderProposals(lastProposals, lastMe, lastPlayers, book, lastData.game);
+}
 function renderProposals(list, me, players, onlyBook, game) {
-  const shown = onlyBook ? list.filter(p => (p.book || 'paper') === onlyBook) : list;
+  const effective = list.map(effectiveProp);
+  const shown = onlyBook ? effective.filter(p => (p.book || 'paper') === onlyBook) : effective;
   const pending = shown.filter(p => p.status === 'pending' || p.status === 'ready');
   const decided = shown.filter(p => p.status !== 'pending' && p.status !== 'ready');
   const inbox = document.getElementById('proposals');
-  inbox.innerHTML = pending.length ? '' : '<p class="facts">No plays waiting. The bot has to ask here before it trades — silence means no.</p>';
+  inbox.innerHTML = pending.length ? '' : '<p class="facts">No play ideas waiting. Merlin has to ask here before it trades — silence means no.</p>';
   for (const p of pending) inbox.appendChild(propCard(p, me, players, game));
   const trail = document.getElementById('decided');
   trail.innerHTML = decided.length ? '' : '<p class="facts">Nothing decided yet — every yes and no lands here and stays.</p>';
@@ -362,9 +505,9 @@ function renderProposals(list, me, players, onlyBook, game) {
   const marker = document.getElementById('propmarker');
   if (onlyBook) {
     const other = onlyBook === 'paper' ? 'live' : 'paper';
-    const waiting = list.filter(p => (p.book || 'paper') === other && (p.status === 'pending' || p.status === 'ready'));
+    const waiting = effective.filter(p => (p.book || 'paper') === other && (p.status === 'pending' || p.status === 'ready'));
     marker.innerHTML = waiting.length
-      ? `<div class="marker">⚠️ <b>${waiting.length} play${waiting.length > 1 ? 's' : ''} waiting for an OK in the ${other === 'live' ? '🔴 LIVE' : '📄 PAPER'} book</b> — don't miss it.<button class="mini" onclick="setBook('${other}')">Look now</button></div>`
+      ? `<div class="marker">⚠️ <b>${waiting.length} play idea${waiting.length > 1 ? 's' : ''} waiting for an OK in the ${other === 'live' ? '🔴 LIVE' : '📄 PAPER'} book</b> — don't miss it.<button class="mini" onclick="setBook(null,'${other}')">Look now</button></div>`
       : '';
   } else {
     marker.innerHTML = '';
@@ -379,49 +522,87 @@ function renderProposals(list, me, players, onlyBook, game) {
 const RISK_LABELS = { steady: 'Steady', balanced: 'Balanced', fences: 'Swing for the fences' };
 function renderHunts(hunts) {
   const panel = document.getElementById('huntpanel');
-  const open = hunts.find(h => h.status === 'hunting');
+  let open = hunts.find(h => h.status === 'hunting');
+  if (!open && optimisticHunt && optimisticHunt.book === book) open = optimisticHunt;
   const latest = hunts.length ? hunts[hunts.length - 1] : null;
   let html = `<div class="hunt${book === 'live' ? ' live' : ''}">
-    <div class="facts">Send Merlin out looking for a new play in the <b>${book === 'live' ? '🔴 LIVE' : '📄 PAPER'}</b> book, at the risk flavor you pick. Whatever it finds lands in your approval inbox below — nothing trades without both yeses and the magic tap.</div>
+    <div class="facts">Send Merlin out looking for a new play in the <b>${book === 'live' ? '🔴 LIVE' : '📄 PAPER'}</b> book, at the risk flavor you pick. Whatever it finds lands in your play ideas below — nothing trades without both yeses and the magic tap.</div>
     <div class="risks">
-      <div class="risk"><div class="rt">🛟 Steady</div><div class="rd">Closest to the money, more time on the clock — the calmest options Merlin will look at.</div><button class="riskbtn" ${open ? 'disabled' : ''} onclick="hunt('steady')">🔍 Hunt · Steady</button></div>
-      <div class="risk"><div class="rt">⚖️ Balanced</div><div class="rd">Merlin's standard discipline — the usual hunt, run by the usual rules.</div><button class="riskbtn" ${open ? 'disabled' : ''} onclick="hunt('balanced')">🔍 Hunt · Balanced</button></div>
-      <div class="risk"><div class="rt">🚀 Swing for the fences</div><div class="rd">Further out, faster, spicier — still never more at risk than the play's cost.</div><button class="riskbtn" ${open ? 'disabled' : ''} onclick="hunt('fences')">🔍 Hunt · Fences</button></div>
+      <div class="risk"><div class="rt">🛟 Steady</div><div class="rd">Closest to the money, more time on the clock — the calmest options Merlin will look at.</div><button class="riskbtn" ${open ? 'disabled' : ''} onclick="hunt(this,'steady')">🔍 Hunt · Steady</button></div>
+      <div class="risk"><div class="rt">⚖️ Balanced</div><div class="rd">Merlin's standard discipline — the usual hunt, run by the usual rules.</div><button class="riskbtn" ${open ? 'disabled' : ''} onclick="hunt(this,'balanced')">🔍 Hunt · Balanced</button></div>
+      <div class="risk"><div class="rt">🚀 Swing for the fences</div><div class="rd">Further out, faster, spicier — still never more at risk than the play's cost.</div><button class="riskbtn" ${open ? 'disabled' : ''} onclick="hunt(this,'fences')">🔍 Hunt · Fences</button></div>
     </div>`;
   if (open) {
     html += `<div class="huntstatus">🔍 <b>Merlin is hunting…</b> Risk: <b>${RISK_LABELS[open.risk] || open.risk}</b> · asked by <b>${open.requested_by}</b> · ${new Date(open.requested_at).toLocaleString()}<br><span style="color:var(--dim)">One hunt at a time in this book — the buttons wake back up when this one comes home.</span></div>`;
   } else if (latest && latest.status === 'found') {
-    html += `<div class="huntstatus">🎯 <b>Found one — it's in your approval inbox below.</b> Risk: <b>${RISK_LABELS[latest.risk] || latest.risk}</b> · asked by <b>${latest.requested_by}</b>${latest.result_note ? `<br>🧠 ${latest.result_note}` : ''}</div>`;
+    html += `<div class="huntstatus">🎯 <b>Found one — it's in your play ideas below.</b> Risk: <b>${RISK_LABELS[latest.risk] || latest.risk}</b> · asked by <b>${latest.requested_by}</b>${latest.result_note ? `<br>🧠 ${latest.result_note}` : ''}</div>`;
   } else if (latest && latest.status === 'nothing') {
     html += `<div class="huntstatus">🛑 <b>No play found — the brain stood down.</b> Risk: <b>${RISK_LABELS[latest.risk] || latest.risk}</b> · asked by <b>${latest.requested_by}</b>${latest.result_note ? `<br>🧠 ${latest.result_note}` : ''}</div>`;
   }
   html += '<div class="huntstatus" id="huntmsg" style="color:var(--red);font-weight:700"></div></div>';
   panel.innerHTML = html;
 }
-async function hunt(risk) {
-  const r = await fetch('/api/hunts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ book, risk }),
-  });
-  if (r.status === 401) { location.href = '/login'; return; }
-  if (r.status === 409) {
-    const d = await r.json().catch(() => ({}));
-    await load();
-    const m = document.getElementById('huntmsg');
-    if (m) m.textContent = d.error || 'Merlin is already hunting in this book — one hunt at a time.';
-    return;
-  }
-  load();
+function drawHunts() {
+  if (lastData) renderHunts(lastData.hunts || []);
 }
-async function act(id, action) {
-  const r = await fetch('/api/proposals/' + encodeURIComponent(id) + '/act', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action }),
-  });
-  if (r.status === 401) { location.href = '/login'; return; }
-  load();
+async function hunt(el, risk) {
+  // Instant feedback first: the tapped button presses, the panel flips
+  // to "Merlin is hunting…" — all before the network answers.
+  if (el) { el.disabled = true; el.classList.add('pending'); el.innerHTML = '🔍 Hunting…'; }
+  optimisticHunt = { book, risk, requested_by: lastMe, requested_at: new Date().toISOString(), status: 'hunting' };
+  drawHunts();
+  inflight++;
+  try {
+    const r = await fetch('/api/hunts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ book, risk }),
+    });
+    if (r.status === 401) { location.href = '/login'; return; }
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 409) {
+      optimisticHunt = null;
+      await load();
+      const m = document.getElementById('huntmsg');
+      if (m) m.textContent = d.error || 'Merlin is already hunting in this book — one hunt at a time.';
+      return;
+    }
+    if (!r.ok) throw new Error('hunt failed');
+    // The POST response carries the filed hunt — reload from it now so
+    // the panel shows "Merlin is hunting…" off the server's own record,
+    // not off some later poll.
+    optimisticHunt = null;
+    await load();
+  } catch (e) {
+    optimisticHunt = null;
+    drawHunts();
+    toast('⚠️ That hunt didn\'t reach the app — nothing was sent. Try again.');
+  } finally { inflight--; }
+}
+async function act(el, id, action) {
+  // Instant feedback first: my mark appears on the card at once.
+  if (el) { el.disabled = true; el.classList.add('pending'); }
+  delete actErrors[id];
+  optimisticActs[id] = { action, by: lastMe };
+  drawProposals();
+  inflight++;
+  try {
+    const r = await fetch('/api/proposals/' + encodeURIComponent(id) + '/act', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action }),
+    });
+    if (r.status === 401) { location.href = '/login'; return; }
+    if (!r.ok) throw new Error('act failed');
+    await load();               // reconcile with the server's word
+    delete optimisticActs[id];
+    drawProposals();
+  } catch (e) {
+    delete optimisticActs[id];  // roll back — the card returns to truth
+    actErrors[id] = 'That tap didn\'t go through — nothing changed. Please try again.';
+    await load();
+    toast('⚠️ That tap didn\'t reach the app — nothing changed.');
+  } finally { inflight--; }
 }
 function kindLabel(p) {
   const type = p.asset_type || 'option';
@@ -441,9 +622,34 @@ const ALPACA_URLS = { paper: 'https://app.alpaca.markets', live: 'https://app.al
 // lives in localStorage; all game data stays on the server.
 let book = 'paper';
 try { if (localStorage.getItem('ig_book') === 'live') book = 'live'; } catch (e) { /* private mode */ }
-function setBook(b) {
+function applyBookChrome() {
+  const banner = document.getElementById('bookbanner');
+  if (book === 'live') {
+    banner.className = 'livebanner';
+    banner.innerHTML = '🔴 LIVE — REAL MONEY<small>Our real $100. Every play here needs both of you to say yes first.</small>';
+  } else {
+    banner.className = 'paper';
+    banner.innerHTML = '📄 PAPER GAME — PRACTICE MONEY, REAL PRICES<small>Practice money, real prices — nothing here can hurt us. This is where Merlin rehearses.</small>';
+  }
+  const bp = document.getElementById('btn-paper');
+  const bl = document.getElementById('btn-live');
+  bp.className = book === 'paper' ? 'on-paper' : '';
+  bl.className = book === 'live' ? 'on-live' : '';
+  bp.disabled = false;
+  bl.disabled = false;
+  const alpacaLink = document.getElementById('alpaca-link');
+  alpacaLink.href = ALPACA_URLS[book];
+  alpacaLink.className = 'alpaca-btn' + (book === 'live' ? ' live' : '');
+  alpacaLink.textContent = book === 'live' ? 'See it at Alpaca — 🔴 LIVE account ↗' : 'See it at Alpaca ↗';
+}
+function setBook(el, b) {
+  // The toggle answers the tap at once — banner and buttons flip now,
+  // the numbers follow when the fetch lands.
   book = b === 'live' ? 'live' : 'paper';
   try { localStorage.setItem('ig_book', book); } catch (e) { /* ignore */ }
+  applyBookChrome();
+  document.getElementById('btn-paper').disabled = true;
+  document.getElementById('btn-live').disabled = true;
   load();
 }
 
@@ -451,24 +657,31 @@ async function load() {
   const r = await fetch('/api/state?book=' + book);
   if (r.status === 401) { location.href = '/login'; return; }
   const d = await r.json();
-  document.getElementById('me').textContent = d.me || '—';
+  lastData = d;
+  lastMe = d.me || null;
+  if (Array.isArray(d.players) && d.players.length) lastPlayers = d.players;
   const pr = await fetch('/api/proposals');
-  if (pr.ok) { const pd = await pr.json(); renderProposals(pd.proposals || [], pd.me, pd.players || d.players, book, d.game); }
-  renderHunts(d.hunts || []);
-  const banner = document.getElementById('bookbanner');
-  if (book === 'live') {
-    banner.className = 'livebanner';
-    banner.innerHTML = '🔴 LIVE — REAL MONEY<small>Real dollars in this book. The bot trades here only after both players say yes to a play in the inbox below AND one of you taps “Work your magic”.</small>';
-  } else {
-    banner.className = 'paper';
-    banner.innerHTML = '📄 PAPER GAME — PRACTICE MONEY, REAL PRICES<small>Nobody\'s real dollar is in this account. This is the rehearsal.</small>';
+  if (pr.ok) {
+    const pd = await pr.json();
+    lastProposals = pd.proposals || [];
+    if (pd.me) lastMe = pd.me;
+    if (Array.isArray(pd.players) && pd.players.length) lastPlayers = pd.players;
   }
-  document.getElementById('btn-paper').className = book === 'paper' ? 'on-paper' : '';
-  document.getElementById('btn-live').className = book === 'live' ? 'on-live' : '';
-  const alpacaLink = document.getElementById('alpaca-link');
-  alpacaLink.href = ALPACA_URLS[book];
-  alpacaLink.className = 'alpaca-btn' + (book === 'live' ? ' live' : '');
-  alpacaLink.textContent = book === 'live' ? 'See it at Alpaca — 🔴 LIVE account ↗' : 'See it at Alpaca ↗';
+  drawAll();
+}
+
+function drawAll() {
+  if (!lastData) return;
+  const d = lastData;
+  document.getElementById('me').textContent = d.me || '—';
+  applyBookChrome();
+  drawProposals();
+  renderHunts(d.hunts || []);
+  drawBoard();
+}
+
+function drawBoard() {
+  const d = lastData;
   const g = d.game || {};
   const positions = g.positions || [];
   const inPlay = positions.reduce((s, p) => s + (p.cost || 0), 0);
@@ -489,11 +702,11 @@ async function load() {
   d.rungs.forEach((amt, i) => {
     const div = document.createElement('div');
     div.className = 'rung' + (i === g.rung_index ? ' on' : (i < g.rung_index ? ' done' : ''));
-    div.innerHTML = `<div class="rn">${money(amt)}</div><div class="rl">Rung ${i + 1}${i === g.rung_index ? ' — now' : ''}</div>`;
+    div.innerHTML = `<div class="rn">${money(amt)}</div><div class="rl">Step ${i + 1} of ${d.rungs.length}${i === g.rung_index ? ' — now' : ''}</div>`;
     ladder.appendChild(div);
   });
   document.getElementById('strikes').innerHTML =
-    `⚾ <b>Strikes on Rung 1: ${g.rung1_strikes || 0} of 2</b> &nbsp;·&nbsp; 💰 Banked profit so far: <b>${money2(g.banked_profit)}</b>` +
+    `⚾ <b>Strikes on Step 1: ${g.rung1_strikes || 0} of 2</b> &nbsp;·&nbsp; 💰 Banked profit so far: <b>${money2(g.banked_profit)}</b>` +
     (g.challenge_over ? ' &nbsp;·&nbsp; <span class="loss">CHALLENGE OVER</span>' : '');
 
   const versus = document.getElementById('versus');
@@ -507,32 +720,57 @@ async function load() {
     versus.appendChild(div);
   });
 
+  drawPositions();
+
+  const log = document.getElementById('log');
+  log.innerHTML = '';
+  [...(d.trades || [])].reverse().forEach(line => {
+    const li = document.createElement('li');
+    li.textContent = line;
+    log.appendChild(li);
+  });
+
+  document.getElementById('syncinfo').textContent = d.synced_at
+    ? 'Bot last synced: ' + new Date(d.synced_at).toLocaleString()
+    : 'Showing the opening snapshot — the bot syncs after every move.';
+}
+
+function drawPositions() {
+  const d = lastData;
+  if (!d) return;
+  const positions = (d.game || {}).positions || [];
   const wrap = document.getElementById('positions');
   wrap.innerHTML = positions.length ? '' : '<p class="facts">No open plays right now.</p>';
   for (const p of positions) {
     const card = document.createElement('div');
     card.className = 'pos';
-    const tag = p.warmup ? '<span class="tag warm">WARM-UP</span>' : '<span class="tag ladder">LADDER</span>';
+    const tag = p.warmup ? '<span class="tag warm">WARM-UP</span>' : '<span class="tag ladder">STEP PLAY</span>';
     const strikeBit = (p.strike !== undefined && p.strike !== null) ? ` · strike <b>$${p.strike}</b>` : '';
-    const expiryBit = p.expiry ? ` · expires <b>${p.expiry}</b>` : '';
+    const expiryBit = p.expiry ? ` · ends <b>${fmtDay(p.expiry)}</b>` : '';
     let html = `<h3>${p.underlying} ${tag}</h3>
       <div class="facts">${p.qty} × <b>${kindLabel(p)}</b>${strikeBit}${expiryBit}<br>
-      In at <b>${money2(p.entry_price)}</b> · riding: <b>${money(p.cost)}</b>${p.half_taken ? ' · half already banked ✅' : ''}</div>
+      In at <b>${money2(p.entry_price)}</b> · money in this play: <b>${money(p.cost)}</b>${p.half_taken ? ' · half already banked ✅' : ''}</div>
       <div class="why-card">
         <div class="wt">🧠 Why this play</div>
         <p>🎯 <i>${p.catalyst || '—'}</i></p>
-        <p>💵 <b>Worst case, known before it started:</b> lose ${money(p.cost)} — every cent of the cost, and never a penny more.</p>
+        <p>💵 <b>Most we can lose, known before it started:</b> ${money(p.cost)} — every cent of the cost, and never a penny more.</p>
         <p>🛡️ <b>Guarding it:</b> ${guardText(p)}</p>
       </div>`;
     const settled = d.picks.filter(x => x.position_id === p.id && x.status === 'settled');
     html += '<div class="picks">';
     for (const name of d.players) {
-      const theirs = d.picks.find(x => x.position_id === p.id && x.player === name && x.status !== 'settled');
+      let theirs = d.picks.find(x => x.position_id === p.id && x.player === name && x.status !== 'settled');
+      // My in-flight tap paints at once, ahead of the server's answer.
+      if (name === d.me && optimisticPicks[p.id]) {
+        theirs = { player: name, pick: optimisticPicks[p.id], status: 'open' };
+      }
       const who = name + (name === d.me ? ' <span class="you">· YOU</span>' : '');
       if (name === d.me) {
+        const oPick = optimisticPicks[p.id];
+        const dis = oPick ? 'disabled' : '';
         html += `<div class="picker"><div class="who">${who}</div><div class="btns">
-          <button class="pick up ${theirs && theirs.pick === 'UP' ? 'sel' : ''}" onclick="pick('${p.id}','UP')">▲ UP · makes money</button>
-          <button class="pick down ${theirs && theirs.pick === 'DOWN' ? 'sel' : ''}" onclick="pick('${p.id}','DOWN')">▼ DOWN · loses money</button>
+          <button class="pick up ${theirs && theirs.pick === 'UP' ? 'sel' : ''} ${oPick === 'UP' ? 'pending' : ''}" ${dis} onclick="pick(this,'${p.id}','UP')">▲ UP · makes money${oPick === 'UP' ? ' ⏳' : ''}</button>
+          <button class="pick down ${theirs && theirs.pick === 'DOWN' ? 'sel' : ''} ${oPick === 'DOWN' ? 'pending' : ''}" ${dis} onclick="pick(this,'${p.id}','DOWN')">▼ DOWN · loses money${oPick === 'DOWN' ? ' ⏳' : ''}</button>
         </div>${theirs ? `<div class="yourcall ${theirs.pick === 'UP' ? 'up' : 'down'}">Your call: ${theirs.pick === 'UP' ? 'UP (makes money)' : 'DOWN (loses money)'}</div>` : ''}</div>`;
       } else {
         const call = theirs
@@ -549,28 +787,30 @@ async function load() {
     card.innerHTML = html;
     wrap.appendChild(card);
   }
-
-  const log = document.getElementById('log');
-  log.innerHTML = '';
-  [...(d.trades || [])].reverse().forEach(line => {
-    const li = document.createElement('li');
-    li.textContent = line;
-    log.appendChild(li);
-  });
-
-  document.getElementById('syncinfo').textContent = d.synced_at
-    ? 'Bot last synced: ' + new Date(d.synced_at).toLocaleString()
-    : 'Showing the opening snapshot — the bot syncs after every move.';
 }
 
-async function pick(position_id, pickVal) {
-  const r = await fetch('/api/picks', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ position_id, pick: pickVal, book }),
-  });
-  if (r.status === 401) { location.href = '/login'; return; }
-  load();
+async function pick(el, position_id, pickVal) {
+  // Instant feedback first: my call appears on the card at once.
+  if (el) { el.disabled = true; el.classList.add('pending'); }
+  optimisticPicks[position_id] = pickVal;
+  drawPositions();
+  inflight++;
+  try {
+    const r = await fetch('/api/picks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ position_id, pick: pickVal, book }),
+    });
+    if (r.status === 401) { location.href = '/login'; return; }
+    if (!r.ok) throw new Error('pick failed');
+    await load();               // reconcile with the server's word
+    delete optimisticPicks[position_id];
+    drawPositions();
+  } catch (e) {
+    delete optimisticPicks[position_id];  // roll back to the truth
+    await load();
+    toast('⚠️ That pick didn\'t reach the app — nothing changed. Try again.');
+  } finally { inflight--; }
 }
 
 function togglePw() {
@@ -606,7 +846,7 @@ async function signOut() {
 }
 
 load();
-setInterval(load, 30000);
+setInterval(() => { if (!inflight) load(); }, 30000);
 </script>
 </body>
 </html>
