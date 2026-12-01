@@ -62,6 +62,20 @@ live: *“Our real $100. Every play here needs both of you to say yes
 first.”*). API and bot field names are unchanged — this is display
 text only.
 
+**Appearance — Light / Dark / Auto (Dec 1, 2026):** both pages (board
+and sign-in) carry an iPhone-style segmented control — **Light · Dark ·
+Auto**, captioned *“Auto follows your phone.”* Light is the white /
+black / green theme above. Dark is a true dark variant: near-black
+page, softened card surfaces and borders, white text, the **same green
+accents**, and the LIVE book's red REAL MONEY treatment stays red in
+both themes. Auto follows the phone's own setting
+(`prefers-color-scheme`) and switches live if the phone flips while
+the page is open. The choice is stored per device in localStorage
+(`ig-appearance` — a view preference only, like the book toggle), a
+first visit defaults to **Auto**, and a tiny inline script in each
+page's `<head>` resolves and applies the theme before first paint, so
+there is never a flash of the wrong one.
+
 **Taps answer instantly:** every action (picks, YES/NO votes, the
 magic tap, hunt buttons, the book toggle) paints its result
 optimistically the moment it's tapped, then reconciles with the

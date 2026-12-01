@@ -3,12 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script data-theme-init>
+/* Appearance: Light / Dark / Auto — like the iPhone setting. Runs before
+   first paint so the page never flashes the wrong theme. The choice is
+   remembered on this device only; first visit = Auto (follows the phone). */
+(function () {
+  var KEY = 'ig-appearance';
+  function stored() {
+    try { var v = localStorage.getItem(KEY); return (v === 'light' || v === 'dark' || v === 'auto') ? v : 'auto'; }
+    catch (e) { return 'auto'; }
+  }
+  function resolve(mode) {
+    if (mode !== 'auto') return mode;
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  }
+  function apply() { document.documentElement.setAttribute('data-theme', resolve(stored())); }
+  function paintControl() {
+    var mode = stored();
+    var btns = document.querySelectorAll('[data-appearance]');
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      if (b.getAttribute('data-appearance') === mode) b.classList.add('sel'); else b.classList.remove('sel');
+      b.onclick = function () {
+        try { localStorage.setItem(KEY, this.getAttribute('data-appearance')); } catch (e) {}
+        apply(); paintControl();
+      };
+    }
+  }
+  apply();
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onFlip = function () { if (stored() === 'auto') apply(); };
+    if (mq.addEventListener) mq.addEventListener('change', onFlip); else if (mq.addListener) mq.addListener(onFlip);
+  }
+  document.addEventListener('DOMContentLoaded', paintControl);
+})();
+</script>
 <title>The $30,000 → $300,000 Challenge</title>
 <style>
   :root { --green:#16a34a; --green-dark:#15803d; --green-bg:#eefaf1; --ink:#111111; --dim:#5a5a5a;
-          --red:#dc2626; --red-bg:#fdeeee; --hair:#d9d9d9; }
+          --red:#dc2626; --red-bg:#fdeeee; --hair:#d9d9d9;
+          --bg:#ffffff; --card:#ffffff; --border:#111111; --track:#eeeeee; --soft:#fafafa; --muted:#bdbdbd;
+          --toast-bg:#111111; --toast-fg:#ffffff; color-scheme:light; }
+  /* Dark theme — same green accents, near-black page, softened cards and
+     borders. The LIVE book's red stays red. Set on <html data-theme>
+     before first paint by the theme script in <head>. */
+  :root[data-theme="dark"] { --bg:#0b0b0d; --card:#17171a; --ink:#f4f4f5; --dim:#a7a7ad; --border:#3d3d44;
+          --green-dark:#4ade80; --green-bg:#10301c; --red:#ef4444; --red-bg:#381616; --hair:#2c2c31;
+          --track:#232329; --soft:#1e1e22; --muted:#3d3d44;
+          --toast-bg:#f4f4f5; --toast-fg:#111111; color-scheme:dark; }
   * { box-sizing:border-box; }
-  body { margin:0; background:#ffffff; color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:16px; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:16px; }
   .wrap { max-width:880px; margin:0 auto; padding:20px 16px 56px; }
   .paper { display:block; text-align:center; background:var(--green); color:#fff; font-weight:800; letter-spacing:.04em;
            padding:12px 10px; border-radius:12px; font-size:15.5px; }
@@ -17,40 +63,46 @@
                 padding:12px 10px; border-radius:12px; font-size:15.5px; }
   .livebanner small { display:block; font-weight:600; letter-spacing:0; font-size:12.5px; margin-top:3px; }
   .booktoggle { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
-  .booktoggle button { padding:16px 0; font-size:17.5px; font-weight:800; border-radius:12px; border:2px solid #bdbdbd;
-                       background:#ffffff; color:var(--dim); cursor:pointer; letter-spacing:.02em; }
+  .booktoggle button { padding:16px 0; font-size:17.5px; font-weight:800; border-radius:12px; border:2px solid var(--muted);
+                       background:var(--card); color:var(--dim); cursor:pointer; letter-spacing:.02em; }
   .booktoggle button span { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; margin-top:2px; }
   .booktoggle button.on-paper { border-color:var(--green); color:var(--green-dark); background:var(--green-bg); }
   .booktoggle button.on-live { border-color:var(--red); color:var(--red); background:var(--red-bg); }
   .booktoggle button:disabled { opacity:.6; cursor:wait; }
+  .appearance { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-bottom:16px; }
+  .appearance .seg { display:inline-flex; border:2px solid var(--border); border-radius:99px; overflow:hidden; }
+  .appearance .seg button { padding:10px 18px; font-size:14.5px; font-weight:800; border:none; background:var(--card); color:var(--dim); cursor:pointer; }
+  .appearance .seg button + button { border-left:2px solid var(--border); }
+  .appearance .seg button.sel { background:var(--ink); color:var(--bg); }
+  .appearance .cap { font-size:13px; color:var(--dim); }
   .alpaca-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:16px; }
   .alpaca-row .facts { flex:1; min-width:220px; }
   a.alpaca-btn { display:inline-block; padding:12px 18px; font-size:15px; font-weight:800; border-radius:10px;
-                 border:2px solid var(--green); background:#ffffff; color:var(--green-dark); text-decoration:none; white-space:nowrap; }
+                 border:2px solid var(--green); background:var(--card); color:var(--green-dark); text-decoration:none; white-space:nowrap; }
   a.alpaca-btn.live { border-color:var(--red); color:var(--red); }
   h1 { text-align:center; font-size:31px; margin:18px 0 2px; line-height:1.15; }
   h1 .gold { color:var(--green); }
   .sub { text-align:center; color:var(--dim); font-size:15px; margin:0 0 20px; }
   .score { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
-  .stat { background:#ffffff; border:2px solid var(--ink); border-radius:12px; padding:14px 10px; text-align:center; }
+  .stat { background:var(--card); border:2px solid var(--border); border-radius:12px; padding:14px 10px; text-align:center; }
   .stat .n { font-size:30px; font-weight:800; color:var(--ink); white-space:nowrap; }
   .stat .l { font-size:11.5px; color:var(--dim); text-transform:uppercase; letter-spacing:.07em; margin-top:4px; }
-  .bar { height:16px; background:#eeeeee; border-radius:99px; overflow:hidden; margin:16px 0 4px; border:1.5px solid var(--ink); }
+  .bar { height:16px; background:var(--track); border-radius:99px; overflow:hidden; margin:16px 0 4px; border:1.5px solid var(--border); }
   .bar > div { height:100%; background:var(--green); width:0%; transition:width .6s; }
   .barlab { display:flex; justify-content:space-between; font-size:12.5px; color:var(--dim); }
   h2 { font-size:21px; margin:34px 0 12px; color:var(--ink); letter-spacing:0; }
   .ladder { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-  .rung { background:#ffffff; border:2px solid var(--ink); border-radius:12px; padding:12px 6px; text-align:center; }
+  .rung { background:var(--card); border:2px solid var(--border); border-radius:12px; padding:12px 6px; text-align:center; }
   .rung .rn { font-size:18px; font-weight:800; }
   .rung .rl { font-size:11.5px; color:var(--dim); text-transform:uppercase; }
   .rung.on { border-color:var(--green); background:var(--green-bg); }
   .rung.on .rn { color:var(--green-dark); }
   .rung.done { opacity:.55; }
-  .pos { background:#ffffff; border:2px solid var(--ink); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .pos { background:var(--card); border:2px solid var(--border); border-radius:14px; padding:16px; margin-bottom:14px; }
   .pos h3 { margin:0 0 4px; font-size:22px; }
   .tag { display:inline-block; font-size:11px; font-weight:800; letter-spacing:.05em; padding:3px 8px; border-radius:99px; vertical-align:middle; margin-left:8px; }
   .tag.ladder { background:var(--green); color:#fff; }
-  .tag.warm { background:#ffffff; color:var(--green-dark); border:1.5px solid var(--green); }
+  .tag.warm { background:var(--card); color:var(--green-dark); border:1.5px solid var(--green); }
   .facts { color:var(--dim); font-size:15px; line-height:1.55; }
   .facts b { color:var(--ink); }
   .why { font-size:15px; margin-top:8px; line-height:1.5; }
@@ -58,10 +110,10 @@
   .why-card .wt { font-size:11.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--green-dark); margin-bottom:6px; }
   .why-card p { font-size:15px; line-height:1.55; margin:5px 0; }
   .why-card b { color:var(--ink); }
-  .brain { background:#ffffff; border:2px solid var(--ink); border-radius:14px; padding:16px 18px; }
+  .brain { background:var(--card); border:2px solid var(--border); border-radius:14px; padding:16px 18px; }
   .brain p { font-size:15.5px; line-height:1.6; margin:8px 0; }
   .brain .honest { color:var(--dim); }
-  .prop { background:#ffffff; border:2px solid var(--ink); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .prop { background:var(--card); border:2px solid var(--border); border-radius:14px; padding:16px; margin-bottom:14px; }
   .prop.live { border-color:var(--red); }
   .prop h3 { margin:0 0 4px; font-size:21px; }
   .tag.bp { background:var(--green); color:#fff; }
@@ -75,11 +127,11 @@
   .stockhead .sprice .chg.down { color:var(--red); }
   .spark { width:100%; height:84px; display:block; margin-top:8px; }
   .sgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:8px; margin-top:12px; }
-  .scell { border:1.5px solid var(--ink); border-radius:10px; padding:8px 10px; }
+  .scell { border:1.5px solid var(--border); border-radius:10px; padding:8px 10px; }
   .scell .sl { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
   .scell .sv { font-size:17px; font-weight:800; margin-top:2px; }
   .prop .reason { font-size:15.5px; line-height:1.6; margin-top:10px; }
-  .exits { background:#fafafa; border:1.5px dashed var(--ink); border-radius:10px; padding:12px 14px; margin-top:12px; font-size:15px; line-height:1.55; }
+  .exits { background:var(--soft); border:1.5px dashed var(--border); border-radius:10px; padding:12px 14px; margin-top:12px; font-size:15px; line-height:1.55; }
   .decisions { font-size:15px; margin-top:12px; line-height:1.6; }
   .count { color:var(--green-dark); font-weight:700; }
   .prop .outcome { font-weight:800; margin-top:12px; font-size:15.5px; }
@@ -94,37 +146,37 @@
   button.pending { opacity:.7; }
   button.pick.ok.sel { border-color:var(--green); color:var(--green-dark); background:var(--green-bg); }
   button.pick.no.sel { border-color:var(--red); color:var(--red); background:var(--red-bg); }
-  .hunt { background:#ffffff; border:2px solid var(--ink); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .hunt { background:var(--card); border:2px solid var(--border); border-radius:14px; padding:16px; margin-bottom:14px; }
   .hunt.live { border-color:var(--red); }
   .risks { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:12px; }
-  .risk { border:1.5px solid var(--ink); border-radius:10px; padding:12px; }
+  .risk { border:1.5px solid var(--border); border-radius:10px; padding:12px; }
   .risk .rt { font-weight:800; font-size:15.5px; margin-bottom:4px; }
   .risk .rd { font-size:13px; color:var(--dim); line-height:1.5; margin-bottom:12px; }
-  button.riskbtn { width:100%; padding:14px 0; font-size:15px; font-weight:800; border-radius:9px; border:2px solid var(--ink);
-                   background:#ffffff; color:var(--ink); cursor:pointer; }
+  button.riskbtn { width:100%; padding:14px 0; font-size:15px; font-weight:800; border-radius:9px; border:2px solid var(--border);
+                   background:var(--card); color:var(--ink); cursor:pointer; }
   .huntstatus { font-size:15px; line-height:1.6; margin-top:14px; }
   .marker { background:var(--red-bg); border:2px solid var(--red); color:var(--ink); border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:15px; line-height:1.55; }
   .marker button { margin-left:8px; }
   .picks { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
-  .picker { border:1.5px solid var(--ink); border-radius:10px; padding:12px; }
+  .picker { border:1.5px solid var(--border); border-radius:10px; padding:12px; }
   .picker .who { font-weight:700; font-size:14.5px; margin-bottom:8px; }
   .picker .btns { display:flex; gap:8px; }
-  button.pick { flex:1; padding:14px 0; font-size:15.5px; font-weight:800; border-radius:9px; border:2px solid var(--ink);
-                background:#ffffff; color:var(--ink); cursor:pointer; }
+  button.pick { flex:1; padding:14px 0; font-size:15.5px; font-weight:800; border-radius:9px; border:2px solid var(--border);
+                background:var(--card); color:var(--ink); cursor:pointer; }
   button.pick.up, button.pick.down { font-size:14px; padding:14px 2px; }
   button.pick.up.sel { border-color:var(--green); color:var(--green-dark); background:var(--green-bg); }
   button.pick.down.sel { border-color:var(--red); color:var(--red); background:var(--red-bg); }
   .versus { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:stretch; }
-  .dueler { background:#ffffff; border:2px solid var(--ink); border-radius:12px; padding:14px 12px; text-align:center; }
+  .dueler { background:var(--card); border:2px solid var(--border); border-radius:12px; padding:14px 12px; text-align:center; }
   .dueler .n { font-size:25px; font-weight:800; }
   .dueler .l { font-size:12.5px; color:var(--dim); line-height:1.45; }
   .vs { align-self:center; font-weight:800; color:var(--green); font-size:18px; }
   ul.log { list-style:none; padding:0; margin:0; }
-  ul.log li { background:#ffffff; border:1.5px solid var(--ink); border-radius:10px; padding:11px 13px; margin-bottom:8px; font-size:14px; line-height:1.55; color:var(--ink); }
+  ul.log li { background:var(--card); border:1.5px solid var(--border); border-radius:10px; padding:11px 13px; margin-bottom:8px; font-size:14px; line-height:1.55; color:var(--ink); }
   .rules p, .howto p { font-size:15.5px; line-height:1.6; margin:7px 0; }
   .settled { font-size:13.5px; margin-top:8px; }
   .win { color:var(--green); font-weight:700; } .loss { color:var(--red); font-weight:700; }
-  .picker .call { font-size:15px; font-weight:800; padding:14px 0; text-align:center; border:2px dashed #bdbdbd; border-radius:9px; color:var(--dim); }
+  .picker .call { font-size:15px; font-weight:800; padding:14px 0; text-align:center; border:2px dashed var(--muted); border-radius:9px; color:var(--dim); }
   .picker .call.up { color:var(--green-dark); border-style:solid; border-color:var(--green); background:var(--green-bg); }
   .picker .call.down { color:var(--red); border-style:solid; border-color:var(--red); background:var(--red-bg); }
   .picker .yourcall { margin-top:8px; font-size:14px; font-weight:700; color:var(--dim); text-align:center; }
@@ -132,19 +184,19 @@
   .picker .yourcall.down { color:var(--red); }
   .picker .you { color:var(--green-dark); font-size:11px; font-weight:800; letter-spacing:.05em; }
   .account { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;
-             background:#ffffff; border:2px solid var(--ink); border-radius:12px; padding:12px 14px; margin-bottom:16px; font-size:14.5px; }
+             background:var(--card); border:2px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:16px; font-size:14.5px; }
   .account b { color:var(--green-dark); }
   .account .acts { display:flex; gap:8px; }
-  button.mini { padding:10px 14px; font-size:13.5px; font-weight:700; border-radius:8px; border:2px solid var(--ink);
-                background:#ffffff; color:var(--ink); cursor:pointer; }
-  .pwform { background:#ffffff; border:2px solid var(--ink); border-radius:12px; padding:14px; margin-bottom:16px; display:none; }
+  button.mini { padding:10px 14px; font-size:13.5px; font-weight:700; border-radius:8px; border:2px solid var(--border);
+                background:var(--card); color:var(--ink); cursor:pointer; }
+  .pwform { background:var(--card); border:2px solid var(--border); border-radius:12px; padding:14px; margin-bottom:16px; display:none; }
   .pwform.open { display:block; }
   .pwform label { display:block; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.07em; margin:8px 0 4px; }
-  .pwform input[type=password] { width:100%; padding:12px; font-size:16px; border-radius:9px; border:2px solid var(--ink);
-                                 background:#ffffff; color:var(--ink); }
+  .pwform input[type=password] { width:100%; padding:12px; font-size:16px; border-radius:9px; border:2px solid var(--border);
+                                 background:var(--card); color:var(--ink); }
   .pwform .msg { font-size:14px; font-weight:700; margin-top:8px; min-height:18px; }
   .foot { color:var(--dim); font-size:12.5px; text-align:center; margin-top:30px; }
-  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(16px); background:var(--ink); color:#fff;
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(16px); background:var(--toast-bg); color:var(--toast-fg);
            padding:13px 20px; border-radius:99px; font-size:15px; font-weight:700; opacity:0; pointer-events:none;
            transition:opacity .25s, transform .25s; z-index:50; max-width:92vw; text-align:center; }
   #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
@@ -166,6 +218,14 @@
       <button class="mini" onclick="togglePw()">Change my password</button>
       <button class="mini" onclick="signOut()">Sign out</button>
     </span>
+  </div>
+  <div class="appearance">
+    <div class="seg" role="group" aria-label="Appearance">
+      <button type="button" data-appearance="light">Light</button>
+      <button type="button" data-appearance="dark">Dark</button>
+      <button type="button" data-appearance="auto">Auto</button>
+    </div>
+    <span class="cap">Auto follows your phone.</span>
   </div>
   <div class="booktoggle">
     <button id="btn-paper" onclick="setBook(this,'paper')">📄 PAPER<span>practice money</span></button>
