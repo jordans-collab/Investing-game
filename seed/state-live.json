@@ -1,0 +1,11 @@
+{
+  "start_cash": 100.0,
+  "goal": 1000.0,
+  "cash": 100.0,
+  "rung_index": 0,
+  "rung1_strikes": 0,
+  "banked_profit": 0.0,
+  "challenge_over": false,
+  "positions": [],
+  "closed": []
+}

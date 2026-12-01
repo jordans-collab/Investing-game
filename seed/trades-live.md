@@ -1,0 +1,1 @@
+- 2026-12-01T11:01:27-06:00 — INIT challenge state with $100.00 (paper=False)
