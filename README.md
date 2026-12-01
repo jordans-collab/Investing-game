@@ -224,6 +224,21 @@ Body: { id, book: "paper" | "live", title, instrument,
                   // lose, open interest when parseable/present).
                   // Absent → the card falls back to its plain header.
                   // Display only — never used by any decision.
+        what_it_is, cost_dollars, max_loss_dollars,
+        sell_if_drops, sell_if_rises, sell_by, honest_take,
+        gear,     // optional "plain breakdown" fields (strings /
+                  // numbers; gear is "scalp" or absent): when any of
+                  // the text fields is present, the card gains a
+                  // "📋 The breakdown" block — what the play is in one
+                  // plain line, Costs, Most we can lose, exactly when
+                  // Merlin sells it (If it drops / If it rises / Sold
+                  // by, with the percents AND the dollar translations),
+                  // and one honest line. cost/max-loss rows fall back
+                  // to est_cost / max_loss when the dedicated fields
+                  // are absent. No breakdown fields → no block; the
+                  // card keeps its plain form. The same field names on
+                  // an open position (via state sync) render the same
+                  // block on the position card. Display only.
         origin,   // optional: where this play came from, shown on the
                   // card (e.g. a Find-a-play hunt — see below)
         reason,   // the informed-choice writeup: catalyst + why this
@@ -248,6 +263,26 @@ recorded under the signed-in player only (a `player` field in the
 request is ignored). `release` is the “Work your magic” tap and only
 works from **ready**. Saying yes to a play approves its stated exits:
 once released, the watcher sells on them without asking again.
+
+## Ways We Play — the strategy panel
+
+Below “How This Is Different From Gambling,” a collapsible **🎛️ Ways We
+Play** panel breaks down every way Merlin can play in the same shape as
+a play card's breakdown: what it is, when it sells if it rises, when it
+sells if it drops, and one honest line. The numbers are the bot's actual
+rules, not illustrations: **day** +30% / −20%, flat by 3:45 PM CT
+(crypto day plays get 24 hours); **scalp** (a day-mode gear) +12% /
+−8%, force-closed 90 minutes after entry; **swing** sell half at +100%,
+cut at −50%, options closed at ≤2 days to expiry; **spreads** ride the
+swing rules on the pair's net debit, win capped up front — with the
+honest fit note that on an expensive stock a spread can cost more than
+the live book's whole step (a PLTR spread priced ≈$438 vs the $100), so
+spreads are a paper-game tool until the live account grows; **crypto**
+(BTC/ETH) runs the day/scalp rules 24/7 with no day-trade limit;
+**puts** are the same plays pointed down, same cost cap. The scalp row
+also states the day-trade rule plainly: on the live account, day and
+scalp entries are limited to 3 in any 5 business days (the bot counts
+them and refuses a 4th); crypto is exempt.
 
 ## Find a play — ask the brain to hunt
 

@@ -139,6 +139,20 @@
   .scell .sv { font-size:17px; font-weight:800; margin-top:2px; }
   .prop .reason { font-size:15.5px; line-height:1.6; margin-top:10px; }
   .exits { background:var(--soft); border:1.5px dashed var(--border); border-radius:10px; padding:12px 14px; margin-top:12px; font-size:15px; line-height:1.55; }
+  .breakdown { background:var(--green-bg); border:2px solid var(--green); border-radius:10px; padding:12px 14px; margin-top:12px; }
+  .prop.live .breakdown { background:var(--red-bg); border-color:var(--red); }
+  .breakdown .bt { font-size:11.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--green-dark); margin-bottom:6px; }
+  .prop.live .breakdown .bt { color:var(--red); }
+  .breakdown p { font-size:15px; line-height:1.55; margin:5px 0; }
+  .breakdown .bwhat { font-size:16px; font-weight:700; }
+  .breakdown .btake { color:var(--dim); }
+  .ways { background:var(--card); border:2px solid var(--border); border-radius:14px; padding:6px 18px 12px; }
+  .ways summary { font-size:17px; font-weight:800; cursor:pointer; padding:12px 0 6px; }
+  .ways .wsub { color:var(--dim); font-size:14.5px; margin:0 0 6px; line-height:1.5; }
+  .way { border-top:1.5px solid var(--hair); padding:12px 0 6px; }
+  .way .wt2 { font-size:16.5px; font-weight:800; margin-bottom:4px; }
+  .way p { font-size:15px; line-height:1.55; margin:4px 0; }
+  .way .btake { color:var(--dim); }
   .decisions { font-size:15px; margin-top:12px; line-height:1.6; }
   .count { color:var(--green-dark); font-weight:700; }
   .prop .outcome { font-weight:800; margin-top:12px; font-size:15.5px; }
@@ -315,6 +329,54 @@
     <p class="honest">The honest part: none of this promises a win. It promises the loss is planned, small, and written down — never a surprise.</p>
   </div>
 
+  <h2>🎛️ Ways We Play</h2>
+  <details class="ways">
+    <summary>Every way Merlin can play — broken down the same way</summary>
+    <p class="wsub">Same shape as the breakdown on every play card: what it is, when it sells if it rises, when it sells if it drops, and one honest line. Tap any play idea's breakdown to see these rules with that play's own dollars filled in.</p>
+    <div class="way">
+      <div class="wt2">⚡ Day plays — in and out today</div>
+      <p>📉 <b>If it drops:</b> down 20% → sold, all of it.</p>
+      <p>📈 <b>If it rises:</b> up 30% → sold, all of it — profit banked.</p>
+      <p>⏰ <b>Sold by:</b> 3:45 PM today, no matter what. It never sleeps over. (A day play on crypto gets 24 hours — crypto has no closing bell.)</p>
+      <p class="btake">🧠 <b>Honest take:</b> won or lost by today's close.</p>
+    </div>
+    <div class="way">
+      <div class="wt2">🏃 Scalp plays — the fastest way we play</div>
+      <p>📉 <b>If it drops:</b> down 8% → sold, all of it.</p>
+      <p>📈 <b>If it rises:</b> up 12% → sold, all of it.</p>
+      <p>⏰ <b>Sold by:</b> 90 minutes after it starts, no matter what — and flat by 3:45 PM for stocks.</p>
+      <p class="btake">🧠 <b>Honest take:</b> small wins, small losses, decided fast. One catch: on our live account, day and scalp plays count toward the day-trade rule — only 3 in any 5 business days, and Merlin counts them and won't start a 4th. Crypto has no such limit.</p>
+    </div>
+    <div class="way">
+      <div class="wt2">🌙 Swing plays — days to a few weeks</div>
+      <p>📉 <b>If it drops:</b> down 50% → sold, all of it.</p>
+      <p>📈 <b>If it rises:</b> doubles (+100%) → sell half and bank the profit; the rest rides free.</p>
+      <p>⏰ <b>Sold by:</b> an option play closes when 2 days or less are left before its end date, no matter what.</p>
+      <p class="btake">🧠 <b>Honest take:</b> time is on this one's side — but the whole cost is still the most we can lose.</p>
+    </div>
+    <div class="way">
+      <div class="wt2">🪜 Spreads — two bets paired together</div>
+      <p>What it is: buy one bet, sell a higher one. The pair costs less than the single bet, and the most it can make is fixed up front.</p>
+      <p>📉 <b>If it drops:</b> down 50% of what the pair cost → sold.</p>
+      <p>📈 <b>If it rises:</b> doubles → sold (swing rules, like above).</p>
+      <p class="btake">🧠 <b>Honest take:</b> steadier, but the win is capped too. And a fit note: on an expensive stock a spread can cost more than our whole live step — one on PLTR priced at about $438 against our $100. So spreads are a paper-game tool for now; they come to the live game as the account grows.</p>
+    </div>
+    <div class="way">
+      <div class="wt2">₿ Crypto — Bitcoin &amp; Ethereum</div>
+      <p>What it is: the same day and scalp rules, on coins that trade 24/7 — nights and weekends too.</p>
+      <p>📉 <b>If it drops:</b> day rules cut at −20%, scalp rules at −8%.</p>
+      <p>📈 <b>If it rises:</b> day rules take it at +30%, scalp rules at +12%.</p>
+      <p>⏰ <b>Sold by:</b> a day play closes within 24 hours; a scalp within 90 minutes.</p>
+      <p class="btake">🧠 <b>Honest take:</b> no day-trade limit on crypto — but it swings hard in both directions, day and night.</p>
+    </div>
+    <div class="way">
+      <div class="wt2">📉 Puts — a bet that a stock falls</div>
+      <p>What it is: everything above, pointed the other way — the play makes money when the stock goes down instead of up.</p>
+      <p>🛑 <b>Most we can lose:</b> what it cost — the same cap as every play. A put can never lose more than it cost.</p>
+      <p class="btake">🧠 <b>Honest take:</b> beaten-down names bounce hard, and hot names can stay hot — a falling bet can get run over.</p>
+    </div>
+  </details>
+
   <h2>🔍 Find a Play</h2>
   <div id="huntpanel"></div>
 
@@ -370,7 +432,11 @@ function guardText(p) {
   const mode = p.mode || 'swing';
   const type = p.asset_type || 'option';
   let g;
-  if (mode === 'day') {
+  if (p.gear === 'scalp') {
+    g = type === 'crypto'
+      ? 'Scalp play: Merlin sells at +12%, cuts at −8%, and closes it within 90 minutes of entry no matter what.'
+      : 'Scalp play: Merlin sells at +12%, cuts at −8%, closes it within 90 minutes of entry, and is flat by 3:45 PM today no matter what.';
+  } else if (mode === 'day') {
     g = type === 'crypto'
       ? 'Day play: Merlin sells at +30%, cuts at −20%, and closes it within 24 hours of entry no matter what.'
       : 'Day play: Merlin sells at +30%, cuts at −20%, and has it closed by 3:45 PM today no matter what.';
@@ -496,6 +562,33 @@ function statsGrid(p) {
   return `<div class="sgrid">${cells}</div>` +
     (p.max_loss != null ? '<div class="facts" style="margin-top:8px">The most we can lose is set before the play starts — it can never grow.</div>' : '');
 }
+// ---- the plain breakdown -------------------------------------------------
+// The play broken down the way Jordan asked for it in chat: what it is in
+// one plain line, what it costs, the most we can lose, exactly when
+// Merlin sells it (if it drops / if it rises / by when), and one honest
+// line. Rendered from the bot's structured fields when they are present;
+// older plays without them get no block at all — the card keeps its
+// plain form. Works for a proposal (est_cost / max_loss) and for an open
+// position (cost) alike.
+function breakdownBlock(x) {
+  const has = x.what_it_is || x.sell_if_drops || x.sell_if_rises || x.sell_by || x.honest_take;
+  if (!has) return '';
+  const cost = typeof x.cost_dollars === 'number' ? x.cost_dollars
+    : (typeof x.est_cost === 'number' ? x.est_cost
+    : (typeof x.cost === 'number' ? x.cost : null));
+  const lose = typeof x.max_loss_dollars === 'number' ? x.max_loss_dollars
+    : (typeof x.max_loss === 'number' ? x.max_loss : cost);
+  let html = '<div class="breakdown"><div class="bt">📋 The breakdown</div>';
+  if (x.what_it_is) html += `<p class="bwhat">${x.what_it_is}</p>`;
+  if (cost !== null) html += `<p>💵 <b>Costs:</b> ${money2(cost)}</p>`;
+  if (lose !== null) html += `<p>🛑 <b>Most we can lose:</b> ${money2(lose)} — set before the play starts, and it can never grow.</p>`;
+  if (x.sell_if_drops) html += `<p>📉 <b>If it drops:</b> ${x.sell_if_drops}</p>`;
+  if (x.sell_if_rises) html += `<p>📈 <b>If it rises:</b> ${x.sell_if_rises}</p>`;
+  if (x.sell_by) html += `<p>⏰ <b>Sold by:</b> ${x.sell_by}</p>`;
+  if (x.honest_take) html += `<p class="btake">🧠 <b>Honest take:</b> ${x.honest_take}</p>`;
+  html += '</div>';
+  return html;
+}
 // ---- instant tap feedback ----------------------------------------------
 // Every action paints its result IMMEDIATELY from an optimistic overlay,
 // then reconciles with the server. If the call fails, the overlay rolls
@@ -537,13 +630,14 @@ function propCard(p, me, players, game) {
     ? '<span class="tag bl">🔴 LIVE — REAL MONEY</span>'
     : '<span class="tag bp">📄 PAPER</span>';
   const bits = [p.instrument || ''];
-  bits.push(p.mode === 'day' ? 'Day play' : 'Swing play');
+  bits.push(p.gear === 'scalp' ? 'Scalp play' : (p.mode === 'day' ? 'Day play' : 'Swing play'));
   if (p.rung !== null && p.rung !== undefined) bits.push('Step ' + (p.rung + 1) + ' of 4');
   const oAct = optimisticActs[p.id];
   let html = `<h3>${p.title || 'Play idea'} ${badge}</h3>
     <div class="facts">${bits.filter(Boolean).join(' · ')}</div>
     ${stockHeader(p)}
     ${statsGrid(p)}
+    ${breakdownBlock(p)}
     ${p.origin ? `<div class="facts" style="margin-top:6px">🔍 ${p.origin}</div>` : ''}
     <div class="reason">🧠 <b>Why this play:</b> ${p.reason || '—'}</div>
     <div class="exits">🚪 <b>How Merlin sells it:</b> ${p.exits || '—'}<br><b>Saying yes to this play approves these exits — Merlin sells on them without asking again.</b></div>`;
@@ -864,7 +958,8 @@ function drawPositions() {
         <p>🎯 <i>${p.catalyst || '—'}</i></p>
         <p>💵 <b>Most we can lose, known before it started:</b> ${money(p.cost)} — every cent of the cost, and never a penny more.</p>
         <p>🛡️ <b>Guarding it:</b> ${guardText(p)}</p>
-      </div>`;
+      </div>
+      ${breakdownBlock(p)}`;
     const settled = d.picks.filter(x => x.position_id === p.id && x.status === 'settled');
     html += '<div class="picks">';
     for (const name of d.players) {

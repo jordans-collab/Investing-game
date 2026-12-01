@@ -592,6 +592,18 @@ app.post('/api/proposals', (req, res) => {
       ? b.price_history.filter(n => typeof n === 'number' && isFinite(n)).slice(-90)
       : null,
     underlying_name: String(b.underlying_name || ''),
+    // Optional "plain breakdown" fields (bot-supplied; display only):
+    // the play in beginner words — what it is, what it costs, the most
+    // that can be lost, and exactly when Merlin sells it. Absent on
+    // older proposals; the card then falls back to its plain form.
+    what_it_is: String(b.what_it_is || ''),
+    cost_dollars: typeof b.cost_dollars === 'number' ? b.cost_dollars : null,
+    max_loss_dollars: typeof b.max_loss_dollars === 'number' ? b.max_loss_dollars : null,
+    sell_if_drops: String(b.sell_if_drops || ''),
+    sell_if_rises: String(b.sell_if_rises || ''),
+    sell_by: String(b.sell_by || ''),
+    honest_take: String(b.honest_take || ''),
+    gear: b.gear === 'scalp' ? 'scalp' : null,
     exits: String(b.exits || ''),
     expires_at: b.expires_at || null,
     approvals: [],
