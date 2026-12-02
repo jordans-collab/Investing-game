@@ -637,6 +637,23 @@ app.get('/api/proposals/:id/decision', (req, res) => {
   res.json({ id: p.id, status: p.status, approvals: p.approvals || [], denied_by: p.denied_by || null, released_by: p.released_by || null });
 });
 
+// The bot asks what is already live in the inbox before it files:
+// every proposal whose status is not final (pending / ready /
+// released), both books. Same key as the other bot doors. This list
+// is the ground truth the bot dedupes against — its local ledger can
+// miss proposals filed before the ledger existed, so the ledger alone
+// can never prove a contract is unfiled.
+app.get('/api/proposals/pending', (req, res) => {
+  if (!requireSyncSecret(req, res)) return;
+  const live = refreshProposals()
+    .filter(p => ['pending', 'ready', 'released'].includes(p.status))
+    .map(p => ({ id: p.id, book: p.book, instrument: p.instrument,
+                 status: p.status, title: p.title, mode: p.mode,
+                 gear: p.gear || null, est_cost: p.est_cost,
+                 expires_at: p.expires_at }));
+  res.json({ proposals: live });
+});
+
 // Players see the whole inbox (both books; the board filters by the
 // selected book and flags anything waiting in the other one).
 app.get('/api/proposals', requireAuth, (req, res) => {
