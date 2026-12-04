@@ -1,8 +1,10 @@
 'use strict';
 /*
- * Investing Game — private two-player board for Jordan & Jordan Moore.
- * Wraps the Alpaca paper-trading challenge bot: the bot plays, this app
- * shows the board and records each player's UP/DOWN pick on every position.
+ * Our Investing — Jordan & Jordan Moore's retirement plan.
+ * Floor + Engine: the Floor is a 3-fund index core inside Roth IRAs
+ * (Alpaca); the Engine is a defined-risk trading sleeve. The bot finds
+ * plays, this app shows the plan and the plays, and both players say
+ * yes before anything trades.
  *
  * Data lives in DATA_DIR (JSON files), same pattern as the bot and the
  * Rental Manager app. The bot pushes state via POST /api/sync.
@@ -338,7 +340,220 @@ function scoreboard(picks) {
   return board;
 }
 
-// ---- pages ------------------------------------------------------------------
+// ---- retirement plan: Floor + Engine -------------------------------------
+// The plan Jordan ordered Dec 2, 2026. Target $4,000,000 by age 65.
+// Contributions: 20% of household income every week; $100/week is the
+// starting line and the lean-month floor — it grows with income by rule.
+// The $100K kickstart is PLANNED money, shown as planned until it lands.
+// The Roths are NOT open yet (Jordan opens his, Jordan Moore opens hers
+// at Alpaca) — the plan works without them and says so plainly.
+// Nothing here moves money. Contributions and sweeps are records only.
+const RETIREMENT_FILE = path.join(DATA_DIR, 'retirement.json');
+const RETIREMENT_DEFAULTS = {
+  target: 4000000,
+  target_age: 65,
+  current_age: 39,
+  weekly_floor: 100,
+  contribution_pct: 0.20,
+  household_income_annual: null, // Jordan sets it; null => weekly buy = floor
+  weekly_amount: 100,            // this week's buy, from the rule or edited
+  kickstart: { amount: 100000, status: 'planned', note: 'Landing in a few months' },
+  floor_allocation: { us: 70, intl: 20, bonds: 10 },
+  roth: { provider: 'Alpaca', connected: false, accounts: { Jordan: 'not connected', 'Jordan Moore': 'not connected' } },
+  contributions: [], // { id, date, amount, note, by }
+  sweeps: [],        // { id, date, amount, note, by } — a record only, never a money move
+};
+function loadRetirement() {
+  const saved = readJson(RETIREMENT_FILE, null);
+  if (!saved) { writeJson(RETIREMENT_FILE, RETIREMENT_DEFAULTS); return JSON.parse(JSON.stringify(RETIREMENT_DEFAULTS)); }
+  // Fill in any fields a fresh default gains later, without touching
+  // what Jordan already set.
+  const merged = { ...JSON.parse(JSON.stringify(RETIREMENT_DEFAULTS)), ...saved };
+  merged.kickstart = { ...RETIREMENT_DEFAULTS.kickstart, ...(saved.kickstart || {}) };
+  merged.floor_allocation = { ...RETIREMENT_DEFAULTS.floor_allocation, ...(saved.floor_allocation || {}) };
+  merged.roth = { ...RETIREMENT_DEFAULTS.roth, ...(saved.roth || {}) };
+  merged.roth.accounts = { ...RETIREMENT_DEFAULTS.roth.accounts, ...((saved.roth || {}).accounts || {}) };
+  if (!Array.isArray(merged.contributions)) merged.contributions = [];
+  if (!Array.isArray(merged.sweeps)) merged.sweeps = [];
+  return merged;
+}
+function saveRetirement(plan) { writeJson(RETIREMENT_FILE, plan); }
+function weeklyFromRule(plan) {
+  if (typeof plan.household_income_annual === 'number' && plan.household_income_annual > 0) {
+    return Math.max(plan.weekly_floor, Math.round(plan.contribution_pct * plan.household_income_annual / 52));
+  }
+  return plan.weekly_floor;
+}
+// Pace math — the same figures Jordan was shown Dec 2, computed here
+// from the stored plan so the dashboard never hard-codes a number:
+//   years to 65, lump grows at r, weekly buys grow ~8%/yr as income grows.
+// Projections are shown at 8% (Floor only) and 9% (blended with the
+// Engine). "On track" is judged on the 9% blend. Nothing here is a
+// promise — the assumptions are printed next to the numbers.
+function fvLump(amount, years, r) { return amount * Math.pow(1 + r, years); }
+function fvGrowingWeekly(w0, years, r, growth) {
+  const w = r / 52;
+  let total = 0;
+  for (let yr = 0; yr < years; yr++) {
+    const wk = w0 * Math.pow(1 + growth, yr);
+    total += wk * (((Math.pow(1 + w, 52) - 1) / w)) * Math.pow(1 + w, 52 * (years - yr - 1));
+  }
+  return total;
+}
+function pace(plan, whatWeHave) {
+  const years = Math.max(1, (plan.target_age || 65) - (plan.current_age || 39));
+  const growth = 0.08; // weekly buy grows ~8%/yr as income grows
+  const lump = plan.kickstart && plan.kickstart.status === 'received' ? plan.kickstart.amount : 0;
+  const lumpPlanned = plan.kickstart && plan.kickstart.status === 'planned' ? plan.kickstart.amount : 0;
+  const lumpForProjection = lump + lumpPlanned; // the plan counts the kickstart once it is planned
+  const w0 = plan.weekly_amount || plan.weekly_floor;
+  const projected8 = fvLump(lumpForProjection, years, 0.08) + fvGrowingWeekly(w0, years, 0.08, growth);
+  const projected9 = fvLump(lumpForProjection, years, 0.09) + fvGrowingWeekly(w0, years, 0.09, growth);
+  // Weekly buy the plan needs to reach, at the 9% blend, if the buy
+  // keeps growing ~8%/yr with income.
+  const neededWeekly = Math.ceil(
+    (plan.target - fvLump(lumpForProjection, years, 0.09)) / fvGrowingWeekly(1, years, 0.09, growth));
+  return {
+    years,
+    what_we_have: whatWeHave,
+    target: plan.target,
+    target_age: plan.target_age,
+    kickstart_planned: lumpPlanned,
+    kickstart_received: lump,
+    weekly_now: w0,
+    weekly_rule: weeklyFromRule(plan),
+    projected_at_8: Math.round(projected8),
+    projected_at_9: Math.round(projected9),
+    needed_weekly: neededWeekly,
+    status: projected9 >= plan.target ? 'on track' : 'behind',
+    assumptions: 'Weekly buys grow about 8% a year as income grows. 8% = the Floor on its own; 9% = blended with the Engine. The $100K kickstart is counted once it is planned.',
+  };
+}
+// The Engine's rolling-year record, read ONLY from facts in the live
+// book: closed entries with a realized P&L in the last 365 days.
+// No closed entries yet -> nulls, and the UI says the record starts
+// with the first finished play. Never a guess, never a projection.
+function engineRecord() {
+  const store = loadStore('live');
+  const game = store.game || {};
+  const closed = (game.closed || []).filter(c => c && typeof c.pnl === 'number');
+  const cutoff = Date.now() - 365 * 24 * 60 * 60 * 1000;
+  const year = closed.filter(c => {
+    const t = Date.parse(c.closed_at || c.date || c.exited_at || '') || 0;
+    return t >= cutoff;
+  });
+  const wins = year.filter(c => c.pnl >= 0).length;
+  const losses = year.filter(c => c.pnl < 0).length;
+  const pnl = year.reduce((s, c) => s + c.pnl, 0);
+  return {
+    finished_plays_12mo: year.length,
+    wins,
+    losses,
+    pnl_12mo: Math.round(pnl * 100) / 100,
+    has_record: year.length > 0,
+  };
+}
+// What we have, in real money only: the live trading book's total
+// (cash + money in open plays, the same total the Engine section
+// shows) plus any kickstart money that has actually landed. The Floor
+// is $0 until a Roth connects. Practice money is never counted here.
+function whatWeHave() {
+  const plan = loadRetirement();
+  const store = loadStore('live');
+  const g = store.game || {};
+  const inPlay = (g.positions || []).reduce((s, p) => s + (p.cost || 0), 0);
+  const liveTotal = (g.cash || 0) + inPlay;
+  const kickstartIn = plan.kickstart && plan.kickstart.status === 'received' ? plan.kickstart.amount : 0;
+  return { live_total: Math.round(liveTotal * 100) / 100, floor_value: 0, kickstart_in: kickstartIn, total: Math.round((liveTotal + kickstartIn) * 100) / 100 };
+}
+
+// The plan, the pace and the Engine's record — one call for the dashboard.
+app.get('/api/retirement', requireAuth, (req, res) => {
+  const plan = loadRetirement();
+  const have = whatWeHave();
+  res.json({
+    plan,
+    pace: pace(plan, have.total),
+    have,
+    engine: engineRecord(),
+    me: req.player,
+    players: PLAYERS,
+  });
+});
+
+// The week's settings. Jordan edits the income and the week's buy;
+// the buy can never drop below the $100 floor.
+app.post('/api/retirement/settings', requireAuth, (req, res) => {
+  const plan = loadRetirement();
+  const b = req.body || {};
+  if (b.household_income_annual !== undefined) {
+    if (b.household_income_annual === null) plan.household_income_annual = null;
+    else if (typeof b.household_income_annual === 'number' && b.household_income_annual >= 0) {
+      plan.household_income_annual = Math.round(b.household_income_annual);
+    } else return res.status(400).json({ error: 'household_income_annual must be a number, or null to clear it' });
+  }
+  if (b.weekly_amount !== undefined) {
+    if (typeof b.weekly_amount !== 'number' || !isFinite(b.weekly_amount) || b.weekly_amount < plan.weekly_floor) {
+      return res.status(400).json({ error: `weekly_amount must be at least the $${plan.weekly_floor} floor` });
+    }
+    plan.weekly_amount = Math.round(b.weekly_amount);
+  }
+  if (b.kickstart_status !== undefined) {
+    if (!['planned', 'received'].includes(b.kickstart_status)) {
+      return res.status(400).json({ error: 'kickstart_status must be "planned" or "received"' });
+    }
+    plan.kickstart.status = b.kickstart_status;
+  }
+  if (b.kickstart_amount !== undefined) {
+    if (typeof b.kickstart_amount !== 'number' || b.kickstart_amount < 0) {
+      return res.status(400).json({ error: 'kickstart_amount must be a number' });
+    }
+    plan.kickstart.amount = Math.round(b.kickstart_amount);
+  }
+  saveRetirement(plan);
+  const have = whatWeHave();
+  res.json({ ok: true, plan, pace: pace(plan, have.total), have });
+});
+
+// Record a weekly contribution — a record only. No money moves here;
+// the money moves in Alpaca, and this is the diary of it.
+app.post('/api/retirement/contribution', requireAuth, (req, res) => {
+  const plan = loadRetirement();
+  const b = req.body || {};
+  if (typeof b.amount !== 'number' || !isFinite(b.amount) || b.amount <= 0) {
+    return res.status(400).json({ error: 'amount must be a positive number' });
+  }
+  plan.contributions.push({
+    id: 'contrib-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+    date: (b.date && /^\d{4}-\d{2}-\d{2}$/.test(b.date)) ? b.date : new Date().toISOString().slice(0, 10),
+    amount: Math.round(b.amount * 100) / 100,
+    note: String(b.note || ''),
+    by: req.player,
+  });
+  saveRetirement(plan);
+  res.json({ ok: true, contributions: plan.contributions });
+});
+
+// Record a monthly Engine → Floor sweep — a record only, never a money
+// move. The sweep itself happens in Alpaca; this is the diary of it.
+app.post('/api/retirement/sweep', requireAuth, (req, res) => {
+  const plan = loadRetirement();
+  const b = req.body || {};
+  if (typeof b.amount !== 'number' || !isFinite(b.amount) || b.amount <= 0) {
+    return res.status(400).json({ error: 'amount must be a positive number' });
+  }
+  plan.sweeps.push({
+    id: 'sweep-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+    date: (b.date && /^\d{4}-\d{2}-\d{2}$/.test(b.date)) ? b.date : new Date().toISOString().slice(0, 10),
+    amount: Math.round(b.amount * 100) / 100,
+    note: String(b.note || ''),
+    by: req.player,
+  });
+  saveRetirement(plan);
+  res.json({ ok: true, sweeps: plan.sweeps });
+});
+
+
 // The HTML shell must NEVER come from a phone's cache: sendFile's default
 // (public, max-age=0 + ETag) let iOS home-screen apps keep showing a
 // pre-makeover board after a deploy (Dec 1). no-store forces a fresh
@@ -413,7 +628,7 @@ app.post('/api/auth/change-password', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-// ---- game routes (signed-in players only) ------------------------------------
+// ---- board routes (signed-in players only) ------------------------------------
 app.get('/api/state', requireAuth, (req, res) => {
   const book = validBook(req.query.book) || 'paper';
   const store = loadStore(book);
@@ -882,7 +1097,7 @@ app.get('/apple-touch-icon.png', (req, res) => res.type('png').send(iconPng(180)
 const MANIFEST = {
   name: 'Our Investing',
   short_name: 'Our Investing',
-  description: "Jordan & Jordan Moore's two-player investing game — Merlin's bot plays, both players approve every play.",
+  description: "Jordan & Jordan Moore's retirement plan — Floor + Engine investing, both players approve every play.",
   start_url: '/',
   scope: '/',
   display: 'standalone',
@@ -902,5 +1117,5 @@ app.get('/sw.js', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Investing Game board on port ${PORT} (data: ${DATA_DIR})`);
+  console.log(`Our Investing board on port ${PORT} (data: ${DATA_DIR})`);
 });

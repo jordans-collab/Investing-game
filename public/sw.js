@@ -1,11 +1,11 @@
-/* The Investing Game — service worker.
+/* Our Investing — service worker.
  *
  * Push only. There is deliberately NO offline caching here: the board
- * must always show fresh game state, never a stale copy, so the fetch
+ * must always show fresh plan state, never a stale copy, so the fetch
  * handler is a plain pass-through (it exists so the app counts as
  * installable and can receive pushes).
  */
-const SW_VERSION = '2026-12-01-makeover-2';
+const SW_VERSION = '2026-12-03-retirement-redo';
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
